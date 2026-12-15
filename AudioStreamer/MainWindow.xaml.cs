@@ -3,6 +3,10 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Runtime.InteropServices;
+using System.Windows.Interop;
 using AudioStreamer.Models;
 using AudioStreamer.Services;
 
@@ -16,6 +20,8 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<OutputRouteSelection> outputRoutes = [];
     private readonly DispatcherTimer captureUiTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private SystemLoopbackCaptureService? captureService;
+    private System.Windows.Forms.NotifyIcon? trayIcon;
+    private System.Drawing.Icon? applicationIcon;
     private bool isRefreshing, isUpdatingSourceSelection, isStoppingCapture;
 
     public ObservableCollection<PlaybackDeviceInfo> AvailableOutputDevices => availableOutputDevices;
@@ -27,7 +33,103 @@ public partial class MainWindow : Window
         OutputRoutesList.ItemsSource = outputRoutes;
         captureUiTimer.Tick += CaptureUiTimer_Tick;
         ApplyTheme(false);
+        InitializeTrayIcon();
+        Closed += MainWindow_Closed;
     }
+
+    private void InitializeTrayIcon()
+    {
+        applicationIcon = CreateApplicationIcon();
+        Icon = Imaging.CreateBitmapSourceFromHIcon(
+            applicationIcon.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+        Icon.Freeze();
+
+        var menu = new System.Windows.Forms.ContextMenuStrip();
+        var openItem = new System.Windows.Forms.ToolStripMenuItem("Open Audio Routing");
+        openItem.Click += (_, _) => RestoreFromTray();
+        var exitItem = new System.Windows.Forms.ToolStripMenuItem("Exit");
+        exitItem.Click += (_, _) => Dispatcher.Invoke(Close);
+        menu.Items.Add(openItem);
+        menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
+        menu.Items.Add(exitItem);
+
+        trayIcon = new System.Windows.Forms.NotifyIcon
+        {
+            Icon = applicationIcon,
+            Text = "Audio Routing",
+            ContextMenuStrip = menu,
+            Visible = true
+        };
+        trayIcon.DoubleClick += (_, _) => RestoreFromTray();
+    }
+
+    private void RestoreFromTray()
+    {
+        Dispatcher.Invoke(() =>
+        {
+            if (!IsVisible) Show();
+            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+            Activate();
+        });
+    }
+
+    private void MainWindow_Closed(object? sender, EventArgs e)
+    {
+        if (trayIcon is not null)
+        {
+            trayIcon.Visible = false;
+            trayIcon.Dispose();
+            trayIcon = null;
+        }
+        applicationIcon?.Dispose();
+        applicationIcon = null;
+    }
+
+    private static System.Drawing.Icon CreateApplicationIcon()
+    {
+        using var bitmap = new System.Drawing.Bitmap(32, 32, PixelFormat.Format32bppArgb);
+        using (var graphics = System.Drawing.Graphics.FromImage(bitmap))
+        {
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            graphics.Clear(System.Drawing.Color.Transparent);
+
+            using var background = new System.Drawing.SolidBrush(
+                System.Drawing.Color.FromArgb(139, 124, 255));
+            using var roundedRectangle = new GraphicsPath();
+            roundedRectangle.AddArc(1, 1, 12, 12, 180, 90);
+            roundedRectangle.AddArc(19, 1, 12, 12, 270, 90);
+            roundedRectangle.AddArc(19, 19, 12, 12, 0, 90);
+            roundedRectangle.AddArc(1, 19, 12, 12, 90, 90);
+            roundedRectangle.CloseFigure();
+            graphics.FillPath(background, roundedRectangle);
+
+            using var lightning = new System.Drawing.SolidBrush(System.Drawing.Color.White);
+            graphics.FillPolygon(lightning,
+            [
+                new System.Drawing.Point(17, 4),
+                new System.Drawing.Point(9, 17),
+                new System.Drawing.Point(14, 17),
+                new System.Drawing.Point(12, 28),
+                new System.Drawing.Point(24, 13),
+                new System.Drawing.Point(18, 13),
+                new System.Drawing.Point(21, 4)
+            ]);
+        }
+
+        var handle = bitmap.GetHicon();
+        try
+        {
+            var borrowedIcon = System.Drawing.Icon.FromHandle(handle);
+            return (System.Drawing.Icon)borrowedIcon.Clone();
+        }
+        finally
+        {
+            DestroyIcon(handle);
+        }
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool DestroyIcon(IntPtr handle);
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e) => await RefreshDevicesAsync();
 
