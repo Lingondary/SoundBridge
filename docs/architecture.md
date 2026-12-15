@@ -17,7 +17,9 @@ The playback device catalog uses NAudio.Wasapi and Windows Core Audio endpoint e
 Only active render endpoints are listed. The multimedia default endpoint is marked as the default device. The selected source endpoint is excluded from destination selection to prevent a feedback loop.
 
 ### Capture
-- System-wide capture: WASAPI loopback capture from a selected playback endpoint.
+- System-wide capture uses WASAPI loopback on the selected render endpoint through NAudio 3's WasapiRecorderBuilder.
+- Capture packets are counted on the audio callback; the callback does not touch WPF controls or retain the callback-scoped buffer.
+- The recorder owns its endpoint client for the duration of capture and is disposed before its MMDevice and enumerator.
 - Per-application capture: a process-scoped capture provider. The provider must report whether the current Windows version supports the selected implementation.
 
 ### Routing engine
@@ -35,7 +37,7 @@ Each output has its own playback client, buffer, format conversion/resampling st
 ## Implementation stages
 1. WPF executable shell and repository structure.
 2. Playback endpoint discovery and selection.
-3. System-wide loopback capture and single-destination playback.
-4. Multiple destinations with independent buffering and volume.
+3. System-wide loopback capture and capture-stream verification.
+4. Single-destination playback, then multiple destinations with independent buffering and volume.
 5. Per-application capture compatibility investigation and implementation.
 6. Latency, drift, recovery, and end-to-end testing.

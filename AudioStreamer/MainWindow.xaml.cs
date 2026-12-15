@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using AudioStreamer.Models;
 using AudioStreamer.Services;
 
@@ -11,14 +12,18 @@ public partial class MainWindow : Window
     private readonly PlaybackDeviceCatalog deviceCatalog = new();
     private readonly ObservableCollection<PlaybackDeviceInfo> allDevices = [];
     private readonly ObservableCollection<PlaybackDeviceInfo> outputDevices = [];
+    private readonly DispatcherTimer captureUiTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    private SystemLoopbackCaptureService? captureService;
     private bool isRefreshing;
     private bool isUpdatingSourceSelection;
+    private bool isStoppingCapture;
 
     public MainWindow()
     {
         InitializeComponent();
         SourceDeviceComboBox.ItemsSource = allDevices;
         OutputDevicesList.ItemsSource = outputDevices;
+        captureUiTimer.Tick += CaptureUiTimer_Tick;
     }
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e) =>
@@ -27,9 +32,100 @@ public partial class MainWindow : Window
     private async void RefreshDevicesButton_Click(object sender, RoutedEventArgs e) =>
         await RefreshDevicesAsync();
 
+    private async void ToggleCaptureButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (captureService is not null)
+        {
+            await StopCaptureAsync();
+            return;
+        }
+
+        if (SourceDeviceComboBox.SelectedItem is not PlaybackDeviceInfo source)
+        {
+            MessageBox.Show(this, "Select a source playback device first.",
+                "System-wide capture", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        ToggleCaptureButton.IsEnabled = false;
+        CaptureStatusText.Text = "Starting loopback capture...";
+
+        try
+        {
+            var service = new SystemLoopbackCaptureService();
+            service.Start(source.Id);
+            captureService = service;
+
+            SourceDeviceComboBox.IsEnabled = false;
+            RefreshDevicesButton.IsEnabled = false;
+            ToggleCaptureButton.Content = "Stop capture";
+            CaptureStatusText.Text = $"Capturing {source.Name} — {service.FormatDescription}";
+            captureUiTimer.Start();
+        }
+        catch (Exception exception)
+        {
+            CaptureStatusText.Text = "Capture could not be started.";
+            MessageBox.Show(this,
+                $"WASAPI loopback capture failed.\n\n{exception.Message}",
+                "System-wide capture", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            ToggleCaptureButton.IsEnabled = true;
+        }
+    }
+
+    private async void CaptureUiTimer_Tick(object? sender, EventArgs e)
+    {
+        if (captureService is null) return;
+
+        if (captureService.LastError is not null)
+        {
+            var message = captureService.LastError.Message;
+            await StopCaptureAsync();
+            CaptureStatusText.Text = $"Capture stopped: {message}";
+            return;
+        }
+
+        if (!captureService.IsRunning)
+        {
+            await StopCaptureAsync();
+            CaptureStatusText.Text = "Capture stopped.";
+            return;
+        }
+
+        var kilobytes = captureService.CapturedBytes / 1024d;
+        CaptureStatusText.Text = $"Capturing — {captureService.FormatDescription} — {kilobytes:N0} KB received";
+    }
+
+    private async Task StopCaptureAsync()
+    {
+        if (isStoppingCapture) return;
+        isStoppingCapture = true;
+        captureUiTimer.Stop();
+        ToggleCaptureButton.IsEnabled = false;
+
+        var service = captureService;
+        captureService = null;
+
+        try
+        {
+            if (service is not null)
+                await service.DisposeAsync();
+        }
+        finally
+        {
+            SourceDeviceComboBox.IsEnabled = true;
+            RefreshDevicesButton.IsEnabled = true;
+            ToggleCaptureButton.Content = "Start capture";
+            ToggleCaptureButton.IsEnabled = true;
+            isStoppingCapture = false;
+        }
+    }
+
     private async Task RefreshDevicesAsync()
     {
-        if (isRefreshing) return;
+        if (isRefreshing || captureService is not null) return;
 
         isRefreshing = true;
         RefreshDevicesButton.IsEnabled = false;
@@ -91,9 +187,6 @@ public partial class MainWindow : Window
     private void RebuildOutputDeviceList()
     {
         var sourceId = (SourceDeviceComboBox.SelectedItem as PlaybackDeviceInfo)?.Id;
-
-        // The source is not present in the output collection at all.
-        // This makes selecting it as a destination impossible in the UI and data model.
         outputDevices.Clear();
 
         foreach (var device in allDevices)
