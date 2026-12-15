@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="Audio Routing" Width="860" Height="650" MinWidth="700" MinHeight="500"
+        MaxWidth="1100" MaxHeight="800"
         WindowStyle="None" ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource WindowBackgroundBrush}"
@@ -132,10 +133,6 @@
         </Style>
         <!-- Keep WPF's native ScrollBar template. A custom global template caused
              layout instability when the output list first became scrollable. -->
-        <Style TargetType="{x:Type ScrollBar}">
-            <Setter Property="Width" Value="10"/>
-            <Setter Property="Background" Value="Transparent"/>
-        </Style>
         <Style x:Key="ThemeCircleButtonStyle" TargetType="Button">
             <Setter Property="Width" Value="42"/><Setter Property="Height" Value="42"/>
             <Setter Property="MinHeight" Value="42"/><Setter Property="Padding" Value="0"/>
@@ -199,10 +196,6 @@
                             shell:WindowChrome.IsHitTestVisibleInChrome="True"
                             Content="&#xE921;" ToolTip="Minimize"
                             Click="MinimizeWindowButton_Click"/>
-                    <Button x:Name="MaximizeRestoreButton" Style="{StaticResource TitleBarButtonStyle}"
-                            shell:WindowChrome.IsHitTestVisibleInChrome="True"
-                            Content="&#xE922;" ToolTip="Maximize"
-                            Click="MaximizeRestoreWindowButton_Click"/>
                     <Button Style="{StaticResource TitleBarCloseButtonStyle}"
                             shell:WindowChrome.IsHitTestVisibleInChrome="True"
                             Content="&#xE8BB;" ToolTip="Close"
@@ -268,6 +261,61 @@
                               HorizontalScrollBarVisibility="Disabled"
                               CanContentScroll="False"
                               PanningMode="VerticalOnly">
+                    <ScrollViewer.Resources>
+                        <Style TargetType="{x:Type ScrollBar}">
+                            <Setter Property="Width" Value="10"/>
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="{x:Type ScrollBar}">
+                                        <Grid Background="Transparent" SnapsToDevicePixels="True">
+                                            <Track x:Name="PART_Track"
+                                                   Orientation="{TemplateBinding Orientation}"
+                                                   Minimum="{TemplateBinding Minimum}"
+                                                   Maximum="{TemplateBinding Maximum}"
+                                                   Value="{TemplateBinding Value}"
+                                                   ViewportSize="{TemplateBinding ViewportSize}"
+                                                   IsDirectionReversed="True">
+                                                <Track.DecreaseRepeatButton>
+                                                    <RepeatButton Command="ScrollBar.PageUp"
+                                                                  Focusable="False" IsTabStop="False"
+                                                                  Opacity="0"/>
+                                                </Track.DecreaseRepeatButton>
+                                                <Track.Thumb>
+                                                    <Thumb MinHeight="28">
+                                                        <Thumb.Template>
+                                                            <ControlTemplate TargetType="Thumb">
+                                                                <Border x:Name="ThumbSurface"
+                                                                        Background="{DynamicResource InputBorderBrush}"
+                                                                        CornerRadius="5" Margin="2,1"/>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter TargetName="ThumbSurface"
+                                                                                Property="Background"
+                                                                                Value="{DynamicResource AccentBrush}"/>
+                                                                    </Trigger>
+                                                                    <Trigger Property="IsDragging" Value="True">
+                                                                        <Setter TargetName="ThumbSurface"
+                                                                                Property="Background"
+                                                                                Value="{DynamicResource AccentBrush}"/>
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Thumb.Template>
+                                                    </Thumb>
+                                                </Track.Thumb>
+                                                <Track.IncreaseRepeatButton>
+                                                    <RepeatButton Command="ScrollBar.PageDown"
+                                                                  Focusable="False" IsTabStop="False"
+                                                                  Opacity="0"/>
+                                                </Track.IncreaseRepeatButton>
+                                            </Track>
+                                        </Grid>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ScrollViewer.Resources>
                     <ItemsControl x:Name="OutputRoutesList">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
