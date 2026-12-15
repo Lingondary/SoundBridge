@@ -3,14 +3,14 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Audio Routing" Width="900" Height="650" MinWidth="720" MinHeight="500"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource WindowBackgroundBrush}"
-        Foreground="{StaticResource PrimaryTextBrush}" Loaded="MainWindow_Loaded">
+        Background="{DynamicResource WindowBackgroundBrush}"
+        Foreground="{DynamicResource PrimaryTextBrush}" Loaded="MainWindow_Loaded">
     <Window.Resources>
         <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
         </Style>
         <Style TargetType="Button">
-            <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
             <Setter Property="Background" Value="#293548" />
             <Setter Property="BorderBrush" Value="#3A4A61" />
             <Setter Property="Padding" Value="12,7" />
@@ -31,8 +31,8 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Background="{StaticResource PanelBackgroundBrush}"
-                BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1"
+        <Border Grid.Row="0" Background="{DynamicResource PanelBackgroundBrush}"
+                BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1"
                 CornerRadius="10" Padding="14">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -46,14 +46,14 @@
                           DisplayMemberPath="DisplayName"
                           SelectionChanged="SourceDeviceComboBox_SelectionChanged" />
                 <TextBlock x:Name="DeviceStatusText" Grid.Column="2" FontSize="12"
-                           Foreground="{StaticResource SecondaryTextBrush}"
+                           Foreground="{DynamicResource SecondaryTextBrush}"
                            VerticalAlignment="Center" Text="Finding devices..." />
             </Grid>
         </Border>
 
         <Border Grid.Row="1" Margin="0,14,0,14"
-                Background="{StaticResource PanelBackgroundBrush}"
-                BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1"
+                Background="{DynamicResource PanelBackgroundBrush}"
+                BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1"
                 CornerRadius="10" Padding="14">
             <Grid>
                 <Grid.RowDefinitions>
@@ -76,7 +76,7 @@
                     <ItemsControl x:Name="OutputRoutesList">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Background="#151B25" BorderBrush="#2B3442" BorderThickness="1"
+                                <Border Background="{DynamicResource RowBackgroundBrush}" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1"
                                         CornerRadius="8" Padding="10" Margin="0,0,0,8">
                                     <Grid>
                                         <Grid.RowDefinitions>
@@ -85,8 +85,8 @@
                                         </Grid.RowDefinitions>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="52" />
-                                            <ColumnDefinition Width="72" />
+                                            <ColumnDefinition Width="64" />
+                                            <ColumnDefinition Width="78" />
                                         </Grid.ColumnDefinitions>
                                         <ComboBox Grid.Row="0" Grid.Column="0"
                                                   ItemsSource="{Binding AvailableOutputDevices, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
@@ -119,25 +119,24 @@
                 </ScrollViewer>
 
                 <TextBlock x:Name="OutputSummaryText" Grid.Row="2" Margin="0,8,0,0"
-                           FontSize="12" Foreground="{StaticResource SecondaryTextBrush}"
+                           FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"
                            Text="No output devices selected." />
             </Grid>
         </Border>
 
         <Grid Grid.Row="2">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <TextBlock x:Name="CaptureStatusText" FontSize="12"
-                       Foreground="{StaticResource SecondaryTextBrush}"
-                       VerticalAlignment="Center" Text="Streaming is stopped." />
-            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <Button x:Name="ToggleCaptureButton" Content="Start streaming"
-                        Click="ToggleCaptureButton_Click" MinWidth="132" Margin="0,0,8,0" />
-                <Button x:Name="RefreshDevicesButton" Content="Refresh"
-                        Click="RefreshDevicesButton_Click" MinWidth="84" />
-            </StackPanel>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <TextBlock x:Name="CaptureStatusText" Grid.Row="0" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" Margin="2,0,2,10" Text="Streaming is stopped."/>
+            <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="LightThemeButton" Content="☀" Width="42" Height="42" MinHeight="42" Padding="0" FontFamily="Segoe UI Symbol" FontSize="19" ToolTip="Light theme" Click="LightThemeButton_Click" Margin="0,0,8,0"/>
+                    <Button x:Name="DarkThemeButton" Content="☾" Width="42" Height="42" MinHeight="42" Padding="0" FontFamily="Segoe UI Symbol" FontSize="19" ToolTip="Dark theme" Click="DarkThemeButton_Click"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <Button x:Name="ToggleCaptureButton" Content="Start streaming" Click="ToggleCaptureButton_Click" MinWidth="132" Margin="0,0,8,0"/>
+                    <Button x:Name="RefreshDevicesButton" Content="Refresh" Click="RefreshDevicesButton_Click" MinWidth="84"/>
+                </StackPanel>
+            </Grid>
         </Grid>
     </Grid>
 </Window>

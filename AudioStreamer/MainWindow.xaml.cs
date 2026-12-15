@@ -26,9 +26,44 @@ public partial class MainWindow : Window
         SourceDeviceComboBox.ItemsSource = allDevices;
         OutputRoutesList.ItemsSource = outputRoutes;
         captureUiTimer.Tick += CaptureUiTimer_Tick;
+        ApplyTheme(true);
     }
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e) => await RefreshDevicesAsync();
+    private void LightThemeButton_Click(object sender, RoutedEventArgs e) => ApplyTheme(true);
+    private void DarkThemeButton_Click(object sender, RoutedEventArgs e) => ApplyTheme(false);
+
+    private void ApplyTheme(bool light)
+    {
+        var palette = light
+            ? new Dictionary<string, string>
+            {
+                ["WindowBackgroundBrush"]="#F4F5F7", ["PanelBackgroundBrush"]="#FFFFFF", ["PanelBorderBrush"]="#E0E3E8",
+                ["PrimaryTextBrush"]="#17181C", ["SecondaryTextBrush"]="#6B707A", ["AccentBrush"]="#6957E8",
+                ["InputBackgroundBrush"]="#F8F9FB", ["InputBorderBrush"]="#D7DBE2", ["RowBackgroundBrush"]="#F8F9FB",
+                ["TrackBackgroundBrush"]="#E3E6EC", ["ButtonBackgroundBrush"]="#F0F1F4", ["ButtonBorderBrush"]="#D8DCE3", ["HoverBrush"]="#E8EAF0"
+            }
+            : new Dictionary<string, string>
+            {
+                ["WindowBackgroundBrush"]="#000000", ["PanelBackgroundBrush"]="#09090B", ["PanelBorderBrush"]="#252529",
+                ["PrimaryTextBrush"]="#F5F5F7", ["SecondaryTextBrush"]="#A1A1AA", ["AccentBrush"]="#8B7CFF",
+                ["InputBackgroundBrush"]="#111114", ["InputBorderBrush"]="#303036", ["RowBackgroundBrush"]="#101013",
+                ["TrackBackgroundBrush"]="#303036", ["ButtonBackgroundBrush"]="#17171B", ["ButtonBorderBrush"]="#303036", ["HoverBrush"]="#202026"
+            };
+        foreach (var pair in palette)
+            Application.Current.Resources[pair.Key] = new System.Windows.Media.SolidColorBrush(
+                (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(pair.Value));
+        var accent = (System.Windows.Media.Brush)Application.Current.Resources["AccentBrush"];
+        var neutral = (System.Windows.Media.Brush)Application.Current.Resources["ButtonBackgroundBrush"];
+        var foreground = (System.Windows.Media.Brush)Application.Current.Resources["PrimaryTextBrush"];
+        var border = (System.Windows.Media.Brush)Application.Current.Resources["ButtonBorderBrush"];
+        LightThemeButton.Background = light ? accent : neutral;
+        LightThemeButton.Foreground = light ? System.Windows.Media.Brushes.White : foreground;
+        DarkThemeButton.Background = light ? neutral : accent;
+        DarkThemeButton.Foreground = light ? foreground : System.Windows.Media.Brushes.White;
+        LightThemeButton.BorderBrush = border;
+        DarkThemeButton.BorderBrush = border;
+    }
     private async void RefreshDevicesButton_Click(object sender, RoutedEventArgs e) => await RefreshDevicesAsync();
     private void AddOutputRouteButton_Click(object sender, RoutedEventArgs e) => AddOutputRoute();
 
