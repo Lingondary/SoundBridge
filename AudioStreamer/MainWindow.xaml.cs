@@ -26,7 +26,7 @@ public partial class MainWindow : Window
         SourceDeviceComboBox.ItemsSource = allDevices;
         OutputRoutesList.ItemsSource = outputRoutes;
         captureUiTimer.Tick += CaptureUiTimer_Tick;
-        ApplyTheme(true);
+        ApplyTheme(false);
     }
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e) => await RefreshDevicesAsync();
