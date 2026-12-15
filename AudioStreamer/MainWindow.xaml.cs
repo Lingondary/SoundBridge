@@ -149,6 +149,7 @@ public partial class MainWindow : Window
                 string.Equals(device.Id, previousSourceId, StringComparison.OrdinalIgnoreCase))
                 ?? allDevices.FirstOrDefault(device => device.IsDefault) ?? allDevices.FirstOrDefault();
             isUpdatingSourceSelection = false;
+            availableOutputDevices.Clear();
             RebuildAvailableOutputDevices();
             for (var i = 0; i < outputRoutes.Count; i++)
             {
@@ -195,9 +196,16 @@ public partial class MainWindow : Window
     private void RebuildAvailableOutputDevices()
     {
         var sourceId = (SourceDeviceComboBox.SelectedItem as PlaybackDeviceInfo)?.Id;
-        availableOutputDevices.Clear();
-        foreach (var device in allDevices)
-            if (!string.Equals(device.Id, sourceId, StringComparison.OrdinalIgnoreCase))
+        var allowedDevices = allDevices
+            .Where(device => !string.Equals(device.Id, sourceId, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        foreach (var existing in availableOutputDevices.ToArray())
+            if (!allowedDevices.Any(device => device.Id == existing.Id))
+                availableOutputDevices.Remove(existing);
+
+        foreach (var device in allowedDevices)
+            if (!availableOutputDevices.Any(existing => existing.Id == device.Id))
                 availableOutputDevices.Add(device);
     }
 
