@@ -85,8 +85,8 @@
                                         </Grid.RowDefinitions>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="8" />
-                                            <ColumnDefinition Width="38" />
+                                            <ColumnDefinition Width="52" />
+                                            <ColumnDefinition Width="72" />
                                         </Grid.ColumnDefinitions>
                                         <ComboBox Grid.Row="0" Grid.Column="0"
                                                   ItemsSource="{Binding AvailableOutputDevices, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
@@ -95,6 +95,7 @@
                                                   IsEnabled="{Binding IsDeviceSelectionEnabled}"
                                                   SelectionChanged="OutputDeviceComboBox_SelectionChanged" />
                                         <Button Grid.Row="0" Grid.Column="2" Content="×" Padding="0"
+                                                Width="34" HorizontalAlignment="Center"
                                                 FontSize="19" ToolTip="Remove output"
                                                 IsEnabled="{Binding IsDeviceSelectionEnabled}"
                                                 Click="RemoveOutputRouteButton_Click" />

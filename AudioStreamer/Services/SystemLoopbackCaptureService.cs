@@ -206,7 +206,16 @@ public sealed class SystemLoopbackCaptureService : IAsyncDisposable
                 return;
             }
 
-            if (waveFormat.Encoding == WaveFormatEncoding.IeeeFloat && waveFormat.BitsPerSample == 32)
+            var encoding = waveFormat.Encoding;
+            if (encoding == WaveFormatEncoding.Extensible && waveFormat is WaveFormatExtensible extensible)
+            {
+                if (extensible.SubFormat == new Guid("00000003-0000-0010-8000-00aa00389b71"))
+                    encoding = WaveFormatEncoding.IeeeFloat;
+                else if (extensible.SubFormat == new Guid("00000001-0000-0010-8000-00aa00389b71"))
+                    encoding = WaveFormatEncoding.Pcm;
+            }
+
+            if (encoding == WaveFormatEncoding.IeeeFloat && waveFormat.BitsPerSample == 32)
             {
                 for (var i = 0; i < source.Length; i += 4)
                 {
@@ -217,7 +226,7 @@ public sealed class SystemLoopbackCaptureService : IAsyncDisposable
                 return;
             }
 
-            if (waveFormat.Encoding != WaveFormatEncoding.Pcm)
+            if (encoding != WaveFormatEncoding.Pcm)
             {
                 source.CopyTo(destination);
                 return;

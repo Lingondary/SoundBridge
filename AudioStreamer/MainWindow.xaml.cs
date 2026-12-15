@@ -85,11 +85,11 @@ public partial class MainWindow : Window
         ToggleCaptureButton.IsEnabled = false;
         CaptureStatusText.Text = "Starting audio stream...";
         var service = new SystemLoopbackCaptureService();
+        SetConfigurationEnabled(false);
         try
         {
             await service.StartAsync(source.Id, selectedOutputs.Select(device => device.Id).ToArray(), settings);
             captureService = service;
-            SetConfigurationEnabled(false);
             ToggleCaptureButton.Content = "Stop streaming";
             CaptureStatusText.Text = $"Streaming from {source.Name} to {selectedOutputs.Count} output device(s) — {service.FormatDescription}";
             captureUiTimer.Start();
@@ -97,6 +97,7 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             await service.DisposeAsync();
+            SetConfigurationEnabled(true);
             CaptureStatusText.Text = "Audio stream could not be started.";
             MessageBox.Show(this,
                 $"WASAPI capture or one of the output devices could not be started. No stream was left running.\n\n{exception.Message}",
