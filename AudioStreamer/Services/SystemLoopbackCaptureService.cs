@@ -1,3 +1,5 @@
+using System.Buffers;
+using System.Buffers.Binary;
 using System.Threading;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
@@ -27,7 +29,8 @@ public sealed class SystemLoopbackCaptureService : IAsyncDisposable
         (recorder?.CaptureState is CaptureState.Starting or CaptureState.Capturing) &&
         outputs.Any(output => output.IsRunning);
 
-    public async Task StartAsync(string sourceId, IReadOnlyCollection<string> outputIds)
+    public async Task StartAsync(string sourceId, IReadOnlyCollection<string> outputIds,
+        IReadOnlyDictionary<string, OutputSettings>? outputSettings = null)
     {
         if (recorder is not null || outputs.Count > 0)
             throw new InvalidOperationException("Audio streaming is already initialized.");
@@ -52,8 +55,16 @@ public sealed class SystemLoopbackCaptureService : IAsyncDisposable
                 var device = enumerator.GetDevice(outputId);
                 try
                 {
+                    var initialVolume = 100;
+                    var initiallyMuted = false;
+                    if (outputSettings is not null && outputSettings.TryGetValue(outputId, out var setting))
+                    {
+                        initialVolume = setting.VolumePercent;
+                        initiallyMuted = setting.IsMuted;
+                    }
                     var output = new OutputSession(device, captureFormat,
-                        MaximumQueuedAudioMilliseconds, RequestedPlaybackLatencyMilliseconds);
+                        MaximumQueuedAudioMilliseconds, RequestedPlaybackLatencyMilliseconds,
+                        initialVolume, initiallyMuted);
                     outputs.Add(output);
                     output.Start();
                 }
@@ -74,6 +85,18 @@ public sealed class SystemLoopbackCaptureService : IAsyncDisposable
             await DisposeAsync().ConfigureAwait(false);
             throw;
         }
+    }
+
+    public void SetOutputVolume(string deviceId, int volumePercent)
+    {
+        var output = outputs.FirstOrDefault(item => string.Equals(item.DeviceId, deviceId, StringComparison.OrdinalIgnoreCase));
+        output?.SetVolumePercent(volumePercent);
+    }
+
+    public void SetOutputMuted(string deviceId, bool isMuted)
+    {
+        var output = outputs.FirstOrDefault(item => string.Equals(item.DeviceId, deviceId, StringComparison.OrdinalIgnoreCase));
+        output?.SetMuted(isMuted);
     }
 
     public async ValueTask DisposeAsync()
@@ -113,18 +136,26 @@ public sealed class SystemLoopbackCaptureService : IAsyncDisposable
             Volatile.Write(ref lastError, args.Exception);
     }
 
+    public sealed record OutputSettings(int VolumePercent, bool IsMuted);
+
     private sealed class OutputSession : IAsyncDisposable
     {
         private readonly MMDevice device;
         private readonly AudioRingBuffer buffer;
         private readonly WasapiPlayer player;
+        private readonly WaveFormat format;
+        private int volumePercent;
+        private int muted;
         private Exception? lastError;
         private bool started;
 
         public OutputSession(MMDevice device, WaveFormat format, int maximumQueuedMilliseconds,
-            int requestedLatencyMilliseconds)
+            int requestedLatencyMilliseconds, int initialVolumePercent, bool initiallyMuted)
         {
             this.device = device;
+            this.format = format;
+            volumePercent = Math.Clamp(initialVolumePercent, 0, 100);
+            muted = initiallyMuted ? 1 : 0;
             buffer = new AudioRingBuffer(format, maximumQueuedMilliseconds);
             player = new WasapiPlayerBuilder().WithDevice(device).WithSharedMode()
                 .WithLatency(requestedLatencyMilliseconds).WithLowLatency()
@@ -133,14 +164,106 @@ public sealed class SystemLoopbackCaptureService : IAsyncDisposable
             player.PlaybackStopped += Player_PlaybackStopped;
         }
 
+        public string DeviceId => device.ID;
         public bool IsRunning => started && player.PlaybackState == PlaybackState.Playing;
         public bool OwnsDevice(MMDevice candidate) => ReferenceEquals(device, candidate);
+        public void SetVolumePercent(int value) => Interlocked.Exchange(ref volumePercent, Math.Clamp(value, 0, 100));
+        public void SetMuted(bool value) => Interlocked.Exchange(ref muted, value ? 1 : 0);
         public void Start() { player.Play(); started = true; }
-        public void Write(ReadOnlySpan<byte> data) { if (IsRunning) buffer.Write(data); }
+
+        public void Write(ReadOnlySpan<byte> data)
+        {
+            if (!IsRunning) return;
+            var currentVolume = Volatile.Read(ref volumePercent);
+            var isMuted = Volatile.Read(ref muted) != 0;
+            if (currentVolume == 100 && !isMuted)
+            {
+                buffer.Write(data);
+                return;
+            }
+
+            var rented = ArrayPool<byte>.Shared.Rent(data.Length);
+            try
+            {
+                var destination = rented.AsSpan(0, data.Length);
+                ApplyGain(data, destination, format, isMuted ? 0f : currentVolume / 100f);
+                buffer.Write(destination);
+            }
+            finally { ArrayPool<byte>.Shared.Return(rented); }
+        }
 
         public OutputStatus GetStatus() => new(device.FriendlyName, IsRunning,
             Volatile.Read(ref lastError)?.Message, buffer.BufferedMilliseconds,
             player.LatencyMilliseconds, player.LowLatencyActive, player.LowLatencyUnavailableReason);
+
+        private static void ApplyGain(ReadOnlySpan<byte> source, Span<byte> destination,
+            WaveFormat waveFormat, float gain)
+        {
+            var bytesPerSample = waveFormat.BitsPerSample / 8;
+            if (bytesPerSample == 0 || source.Length % bytesPerSample != 0)
+            {
+                source.CopyTo(destination);
+                return;
+            }
+
+            if (waveFormat.Encoding == WaveFormatEncoding.IeeeFloat && waveFormat.BitsPerSample == 32)
+            {
+                for (var i = 0; i < source.Length; i += 4)
+                {
+                    var sample = BitConverter.Int32BitsToSingle(BinaryPrimitives.ReadInt32LittleEndian(source.Slice(i, 4)));
+                    var scaled = Math.Clamp(sample * gain, -1f, 1f);
+                    BinaryPrimitives.WriteInt32LittleEndian(destination.Slice(i, 4), BitConverter.SingleToInt32Bits(scaled));
+                }
+                return;
+            }
+
+            if (waveFormat.Encoding != WaveFormatEncoding.Pcm)
+            {
+                source.CopyTo(destination);
+                return;
+            }
+
+            switch (waveFormat.BitsPerSample)
+            {
+                case 8:
+                    for (var i = 0; i < source.Length; i++)
+                    {
+                        var sample = source[i] - 128;
+                        destination[i] = (byte)(Math.Clamp((int)Math.Round(sample * gain), -128, 127) + 128);
+                    }
+                    break;
+                case 16:
+                    for (var i = 0; i < source.Length; i += 2)
+                    {
+                        var sample = BinaryPrimitives.ReadInt16LittleEndian(source.Slice(i, 2));
+                        var scaled = (short)Math.Clamp((int)Math.Round(sample * gain), short.MinValue, short.MaxValue);
+                        BinaryPrimitives.WriteInt16LittleEndian(destination.Slice(i, 2), scaled);
+                    }
+                    break;
+                case 24:
+                    for (var i = 0; i < source.Length; i += 3)
+                    {
+                        var sample = source[i] | (source[i + 1] << 8) | (source[i + 2] << 16);
+                        if ((sample & 0x800000) != 0) sample |= unchecked((int)0xFF000000);
+                        var scaled = (int)Math.Clamp(Math.Round(sample * (double)gain), -8388608d, 8388607d);
+                        destination[i] = (byte)scaled;
+                        destination[i + 1] = (byte)(scaled >> 8);
+                        destination[i + 2] = (byte)(scaled >> 16);
+                    }
+                    break;
+                case 32:
+                    for (var i = 0; i < source.Length; i += 4)
+                    {
+                        var sample = BinaryPrimitives.ReadInt32LittleEndian(source.Slice(i, 4));
+                        var scaled = (int)Math.Clamp(Math.Round(sample * (double)gain), int.MinValue, int.MaxValue);
+                        BinaryPrimitives.WriteInt32LittleEndian(destination.Slice(i, 4), scaled);
+                    }
+                    break;
+                default:
+                    source.CopyTo(destination);
+                    break;
+            }
+        }
 
         private void Player_PlaybackStopped(object? sender, StoppedEventArgs args)
         {

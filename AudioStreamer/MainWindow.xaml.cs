@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -33,8 +34,18 @@ public partial class MainWindow : Window
 
     private void RemoveOutputRouteButton_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { DataContext: OutputRouteSelection route }) outputRoutes.Remove(route);
+        if (sender is Button { DataContext: OutputRouteSelection route })
+        {
+            route.PropertyChanged -= OutputRoute_PropertyChanged;
+            outputRoutes.Remove(route);
+        }
         UpdateOutputSummary();
+    }
+
+    private void ToggleMuteButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: OutputRouteSelection route })
+            route.IsMuted = !route.IsMuted;
     }
 
     private async void ToggleCaptureButton_Click(object sender, RoutedEventArgs e)
@@ -46,8 +57,8 @@ public partial class MainWindow : Window
             return;
         }
 
-        var selectedOutputs = outputRoutes.Select(route => route.SelectedDevice)
-            .Where(device => device is not null).Cast<PlaybackDeviceInfo>().ToList();
+        var selectedRoutes = outputRoutes.Where(route => route.SelectedDevice is not null).ToList();
+        var selectedOutputs = selectedRoutes.Select(route => route.SelectedDevice!).ToList();
         if (selectedOutputs.Count == 0)
         {
             ShowValidationMessage("Add at least one output device and select it.");
@@ -66,12 +77,17 @@ public partial class MainWindow : Window
             return;
         }
 
+        var settings = selectedRoutes.ToDictionary(
+            route => route.SelectedDevice!.Id,
+            route => new SystemLoopbackCaptureService.OutputSettings(route.VolumePercent, route.IsMuted),
+            StringComparer.OrdinalIgnoreCase);
+
         ToggleCaptureButton.IsEnabled = false;
         CaptureStatusText.Text = "Starting audio stream...";
         var service = new SystemLoopbackCaptureService();
         try
         {
-            await service.StartAsync(source.Id, selectedOutputs.Select(device => device.Id).ToArray());
+            await service.StartAsync(source.Id, selectedOutputs.Select(device => device.Id).ToArray(), settings);
             captureService = service;
             SetConfigurationEnabled(false);
             ToggleCaptureButton.Content = "Stop streaming";
@@ -110,7 +126,7 @@ public partial class MainWindow : Window
         var summary = string.Join(" · ", statuses.Select(status => status.IsRunning
             ? $"{status.DeviceName}: {status.BufferedMilliseconds:N0} ms queued / {status.PlaybackLatencyMilliseconds} ms output"
             : $"{status.DeviceName}: unavailable{(string.IsNullOrWhiteSpace(status.Error) ? "" : $" ({status.Error})")}"));
-        CaptureStatusText.Text = $"Streaming — {activeCount}/{statuses.Count} outputs active — {captureService.FormatDescription}\n{summary}";
+        CaptureStatusText.Text = $"Streaming — {activeCount}/{statuses.Count} outputs active — {summary}";
     }
 
     private async Task StopCaptureAsync()
@@ -136,7 +152,7 @@ public partial class MainWindow : Window
         if (isRefreshing || captureService is not null) return;
         isRefreshing = true;
         RefreshDevicesButton.IsEnabled = false;
-        DeviceStatusText.Text = "Looking for playback devices...";
+        DeviceStatusText.Text = "Finding devices...";
         var previousSourceId = (SourceDeviceComboBox.SelectedItem as PlaybackDeviceInfo)?.Id;
         var previousSelections = outputRoutes.Select(route => route.SelectedDevice?.Id).ToArray();
         try
@@ -184,14 +200,32 @@ public partial class MainWindow : Window
         RebuildAvailableOutputDevices();
         foreach (var route in outputRoutes)
             if (route.SelectedDevice is not null &&
-                !availableOutputDevices.Any(device => device.Id == route.SelectedDevice.Id))
+                !availableOutputDevices.Any(device => string.Equals(device.Id, route.SelectedDevice.Id, StringComparison.OrdinalIgnoreCase)))
                 route.SelectedDevice = null;
         UpdateDeviceStatus();
         UpdateOutputSummary();
     }
 
     private void OutputDeviceComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateOutputSummary();
-    private void AddOutputRoute() { outputRoutes.Add(new OutputRouteSelection()); UpdateOutputSummary(); }
+
+    private void AddOutputRoute()
+    {
+        var route = new OutputRouteSelection();
+        route.PropertyChanged += OutputRoute_PropertyChanged;
+        outputRoutes.Add(route);
+        UpdateOutputSummary();
+    }
+
+    private void OutputRoute_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is not OutputRouteSelection route || route.SelectedDevice is null || captureService is null)
+            return;
+
+        if (e.PropertyName == nameof(OutputRouteSelection.VolumePercent))
+            captureService.SetOutputVolume(route.SelectedDevice.Id, route.VolumePercent);
+        else if (e.PropertyName == nameof(OutputRouteSelection.IsMuted))
+            captureService.SetOutputMuted(route.SelectedDevice.Id, route.IsMuted);
+    }
 
     private void RebuildAvailableOutputDevices()
     {
@@ -201,19 +235,19 @@ public partial class MainWindow : Window
             .ToList();
 
         foreach (var existing in availableOutputDevices.ToArray())
-            if (!allowedDevices.Any(device => device.Id == existing.Id))
+            if (!allowedDevices.Any(device => string.Equals(device.Id, existing.Id, StringComparison.OrdinalIgnoreCase)))
                 availableOutputDevices.Remove(existing);
 
         foreach (var device in allowedDevices)
-            if (!availableOutputDevices.Any(existing => existing.Id == device.Id))
+            if (!availableOutputDevices.Any(existing => string.Equals(existing.Id, device.Id, StringComparison.OrdinalIgnoreCase)))
                 availableOutputDevices.Add(device);
     }
 
     private void UpdateDeviceStatus() => DeviceStatusText.Text = allDevices.Count switch
     {
-        0 => "No active playback devices found.",
-        1 => "1 active playback device found. No other output devices are available.",
-        _ => $"{allDevices.Count} active playback devices found."
+        0 => "No playback devices",
+        1 => "1 playback device",
+        _ => $"{allDevices.Count} playback devices"
     };
 
     private void UpdateOutputSummary()
@@ -225,9 +259,10 @@ public partial class MainWindow : Window
     private void SetConfigurationEnabled(bool enabled)
     {
         SourceDeviceComboBox.IsEnabled = enabled;
-        OutputRoutesList.IsEnabled = enabled;
         AddOutputRouteButton.IsEnabled = enabled;
         RefreshDevicesButton.IsEnabled = enabled;
+        foreach (var route in outputRoutes)
+            route.IsDeviceSelectionEnabled = enabled;
     }
 
     private void ShowValidationMessage(string message) =>
