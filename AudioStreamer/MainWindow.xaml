@@ -1,14 +1,10 @@
 <Window x:Class="AudioStreamer.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="AudioStreamer"
-        Width="1080"
-        Height="720"
-        MinWidth="860"
-        MinHeight="600"
+        Title="AudioStreamer" Width="1080" Height="720" MinWidth="860" MinHeight="600"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource WindowBackgroundBrush}"
-        Foreground="{StaticResource PrimaryTextBrush}">
+        Foreground="{StaticResource PrimaryTextBrush}" Loaded="MainWindow_Loaded">
     <Window.Resources>
         <Style TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}" />
@@ -36,6 +32,11 @@
             <Setter Property="Padding" Value="8,5" />
             <Setter Property="FontSize" Value="14" />
         </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Padding" Value="4,8" />
+        </Style>
     </Window.Resources>
 
     <Grid Margin="28">
@@ -51,34 +52,26 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Border Width="38" Height="38" CornerRadius="10"
-                        Background="{StaticResource AccentBrush}" Margin="0,0,12,0">
-                    <TextBlock Text="A" Foreground="#101722" FontSize="22"
-                               FontWeight="Bold" HorizontalAlignment="Center"
-                               VerticalAlignment="Center" />
+                <Border Width="38" Height="38" CornerRadius="10" Background="{StaticResource AccentBrush}" Margin="0,0,12,0">
+                    <TextBlock Text="A" Foreground="#101722" FontSize="22" FontWeight="Bold"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel>
                     <TextBlock Text="AudioStreamer" FontSize="23" FontWeight="SemiBold" />
-                    <TextBlock Text="Audio routing and multi-device playback"
-                               Style="{StaticResource SecondaryTextStyle}" />
+                    <TextBlock Text="Audio routing and multi-device playback" Style="{StaticResource SecondaryTextStyle}" />
                 </StackPanel>
             </StackPanel>
-
-            <Border Grid.Column="1" Background="#29251E" BorderBrush="#59472B"
-                    BorderThickness="1" CornerRadius="14" Padding="12,7"
-                    VerticalAlignment="Center">
+            <Border Grid.Column="1" Background="#29251E" BorderBrush="#59472B" BorderThickness="1"
+                    CornerRadius="14" Padding="12,7" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal">
                     <Ellipse Width="7" Height="7" Fill="#E6B45C" Margin="0,0,8,0" />
-                    <TextBlock Text="ENGINE NOT CONNECTED" FontSize="11"
-                               FontWeight="SemiBold" Foreground="#E6B45C" />
+                    <TextBlock Text="ENGINE NOT CONNECTED" FontSize="11" FontWeight="SemiBold" Foreground="#E6B45C" />
                 </StackPanel>
             </Border>
         </Grid>
 
-        <TabControl Grid.Row="2" Background="Transparent" BorderThickness="0"
-                    Margin="0,0,0,18">
+        <TabControl Grid.Row="2" Background="Transparent" BorderThickness="0" Margin="0,0,0,18">
             <TabControl.Resources>
                 <Style TargetType="TabItem">
                     <Setter Property="Foreground" Value="{StaticResource SecondaryTextBrush}" />
@@ -98,52 +91,65 @@
                     </Grid.ColumnDefinitions>
 
                     <Border Grid.Column="0" Background="{StaticResource PanelBackgroundBrush}"
-                            BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1"
-                            CornerRadius="12" Padding="22">
+                            BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="22">
                         <StackPanel>
                             <TextBlock Text="Source device" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock Text="Capture the mixed audio from this output."
+                            <TextBlock Text="Audio from this playback device will be captured."
                                        Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,16" />
-                            <ComboBox IsEnabled="False">
-                                <ComboBoxItem Content="Audio devices will appear here" IsSelected="True" />
-                            </ComboBox>
-
-                            <TextBlock Text="How it works" FontSize="14" FontWeight="SemiBold"
-                                       Margin="0,28,0,8" />
+                            <ComboBox x:Name="SourceDeviceComboBox" DisplayMemberPath="DisplayName"
+                                      SelectionChanged="SourceDeviceComboBox_SelectionChanged" />
+                            <TextBlock Text="How it works" FontSize="14" FontWeight="SemiBold" Margin="0,28,0,8" />
                             <TextBlock Style="{StaticResource SecondaryTextStyle}"
-                                       Text="System-wide mode captures audio rendered by the selected playback device and forwards it to the destinations you choose." />
+                                       Text="System-wide mode will capture the mixed audio rendered by the selected playback device and forward it to the destinations you choose." />
+                            <TextBlock x:Name="DeviceStatusText" Style="{StaticResource SecondaryTextStyle}"
+                                       Margin="0,18,0,0" Text="Looking for playback devices..." />
                         </StackPanel>
                     </Border>
 
                     <Border Grid.Column="2" Background="{StaticResource PanelBackgroundBrush}"
-                            BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1"
-                            CornerRadius="12" Padding="22">
-                        <StackPanel>
+                            BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="22">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
                             <TextBlock Text="Output devices" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock Text="Select one or more devices to receive the audio."
-                                       Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,16" />
-                            <Border BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1"
-                                    CornerRadius="8" Padding="14" Background="#151B24">
-                                <TextBlock Text="Playback devices will appear here after device discovery is implemented."
-                                           Style="{StaticResource SecondaryTextStyle}" />
-                            </Border>
-                            <TextBlock Text="Each destination will have independent volume and buffering controls."
-                                       Style="{StaticResource SecondaryTextStyle}" Margin="0,14,0,0" />
-                        </StackPanel>
+                            <TextBlock Grid.Row="1" Text="Select one or more devices to receive the audio."
+                                       Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,12" />
+                            <Grid Grid.Row="2">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl x:Name="OutputDevicesList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <CheckBox Content="{Binding DisplayName}"
+                                                          IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                          IsEnabled="{Binding IsAvailableAsOutput}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                                <TextBlock x:Name="OutputEmptyText" Text="No active playback devices were found."
+                                           Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Center"
+                                           VerticalAlignment="Center" TextAlignment="Center" Visibility="Collapsed" />
+                            </Grid>
+                            <TextBlock Grid.Row="3"
+                                       Text="The source device is automatically excluded from destinations to prevent an audio feedback loop."
+                                       Style="{StaticResource SecondaryTextStyle}" Margin="0,12,0,0" />
+                        </Grid>
                     </Border>
                 </Grid>
             </TabItem>
 
             <TabItem Header="Per-application">
                 <Border Margin="0,22,0,0" Background="{StaticResource PanelBackgroundBrush}"
-                        BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1"
-                        CornerRadius="12" Padding="24">
+                        BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="24">
                     <StackPanel MaxWidth="720" HorizontalAlignment="Left">
                         <TextBlock Text="Choose an application" Style="{StaticResource SectionTitleStyle}" />
                         <TextBlock Text="The application list and process-specific capture controls will be added in a later stage."
                                    Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,20" />
-                        <Border Background="#29251E" BorderBrush="#59472B" BorderThickness="1"
-                                CornerRadius="8" Padding="16">
+                        <Border Background="#29251E" BorderBrush="#59472B" BorderThickness="1" CornerRadius="8" Padding="16">
                             <StackPanel>
                                 <TextBlock Text="Windows compatibility note" FontWeight="SemiBold"
                                            Foreground="#E6B45C" Margin="0,0,0,6" />
@@ -157,10 +163,10 @@
         </TabControl>
 
         <Grid Grid.Row="3">
-            <TextBlock Text="No audio is being captured or played yet."
+            <TextBlock Text="Device discovery only — no audio is being captured or played."
                        Style="{StaticResource SecondaryTextStyle}" VerticalAlignment="Center" />
-            <Button Content="Start streaming" IsEnabled="False" HorizontalAlignment="Right"
-                    MinWidth="150" />
+            <Button x:Name="RefreshDevicesButton" Content="Refresh devices" Click="RefreshDevicesButton_Click"
+                    HorizontalAlignment="Right" MinWidth="150" />
         </Grid>
     </Grid>
 </Window>

@@ -1,30 +1,23 @@
 # AudioStreamer
 
-Windows desktop application for routing audio from one playback source to multiple output devices.
-
-## Current status
-
-The repository currently contains the initial WPF application shell. Audio capture and playback are not implemented yet.
+AudioStreamer is a Windows desktop application for routing audio from one source to multiple playback devices.
 
 ## Requirements
-
 - Windows 10 or later
-- .NET 10 SDK
 - Visual Studio 2026 with the .NET desktop development workload
+- .NET 10 SDK
 
 ## Build
+Open `AudioStreamer.slnx` in Visual Studio and build the solution.
 
-Open `AudioStreamer.slnx` in Visual Studio and build the solution, or run:
+## Current implementation
+- WPF application shell.
+- WASAPI playback endpoint discovery using NAudio.Wasapi.
+- Source playback-device selection.
+- Multiple output-device selection UI.
+- The selected source is excluded from destinations to prevent feedback loops.
 
-```powershell
-dotnet build .\AudioStreamer.slnx
-```
+Audio capture, routing, and playback are not implemented yet.
 
-## Planned modes
-
-- **System-wide** — capture audio rendered to a selected playback endpoint and forward it to multiple output devices.
-- **Per-application** — capture audio belonging to a selected process. Availability depends on the Windows version and the capture implementation.
-
-## Compatibility note
-
-The native Windows Process Loopback Capture API is not available on Windows 10 build 19045. System-wide capture can be developed independently; per-application capture requires a compatible implementation or a newer Windows version.
+## Operating-system compatibility
+The native Windows Process Loopback Capture API is not available on Windows 10 build 19045. Per-application capture remains disabled until a compatible implementation is selected and tested.
