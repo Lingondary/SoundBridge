@@ -1,3 +1,6 @@
+using Application = System.Windows.Application;
+using Button = System.Windows.Controls.Button;
+using MessageBox = System.Windows.MessageBox;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
