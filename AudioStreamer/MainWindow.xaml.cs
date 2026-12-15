@@ -44,7 +44,7 @@ public partial class MainWindow : Window
     {
         applicationIcon = CreateApplicationIcon();
         Icon = Imaging.CreateBitmapSourceFromHIcon(
-            applicationIcon.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+            applicationIcon.Handle, Int32Rect.Empty, System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions());
         Icon.Freeze();
 
         var menu = new System.Windows.Forms.ContextMenuStrip();
