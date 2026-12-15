@@ -146,6 +146,8 @@ public sealed class SystemLoopbackCaptureService : IAsyncDisposable
         private readonly WaveFormat format;
         private int volumePercent;
         private int muted;
+        private readonly int fadeInTotalFrames;
+        private int fadeInFramesRemaining;
         private Exception? lastError;
         private bool started;
 
@@ -154,6 +156,10 @@ public sealed class SystemLoopbackCaptureService : IAsyncDisposable
         {
             this.device = device;
             this.format = format;
+            // Fade the first 20 ms of audio in to avoid a discontinuity when
+            // the output endpoint starts receiving non-silent samples.
+            fadeInTotalFrames = Math.Max(1, format.SampleRate / 50);
+            fadeInFramesRemaining = fadeInTotalFrames;
             volumePercent = Math.Clamp(initialVolumePercent, 0, 100);
             muted = initiallyMuted ? 1 : 0;
             buffer = new AudioRingBuffer(format, maximumQueuedMilliseconds);
@@ -176,7 +182,8 @@ public sealed class SystemLoopbackCaptureService : IAsyncDisposable
             if (!IsRunning) return;
             var currentVolume = Volatile.Read(ref volumePercent);
             var isMuted = Volatile.Read(ref muted) != 0;
-            if (currentVolume == 100 && !isMuted)
+            var remainingFadeFrames = Volatile.Read(ref fadeInFramesRemaining);
+            if (currentVolume == 100 && !isMuted && remainingFadeFrames <= 0)
             {
                 buffer.Write(data);
                 return;
@@ -186,7 +193,11 @@ public sealed class SystemLoopbackCaptureService : IAsyncDisposable
             try
             {
                 var destination = rented.AsSpan(0, data.Length);
-                ApplyGain(data, destination, format, isMuted ? 0f : currentVolume / 100f);
+                ApplyGain(data, destination, format, isMuted ? 0f : currentVolume / 100f,
+                    remainingFadeFrames, fadeInTotalFrames);
+                var framesWritten = data.Length / format.BlockAlign;
+                if (remainingFadeFrames > 0)
+                    Interlocked.Exchange(ref fadeInFramesRemaining, Math.Max(0, remainingFadeFrames - framesWritten));
                 buffer.Write(destination);
             }
             finally { ArrayPool<byte>.Shared.Return(rented); }
@@ -197,7 +208,7 @@ public sealed class SystemLoopbackCaptureService : IAsyncDisposable
             player.LatencyMilliseconds, player.LowLatencyActive, player.LowLatencyUnavailableReason);
 
         private static void ApplyGain(ReadOnlySpan<byte> source, Span<byte> destination,
-            WaveFormat waveFormat, float gain)
+            WaveFormat waveFormat, float gain, int fadeFramesRemaining, int fadeTotalFrames)
         {
             var bytesPerSample = waveFormat.BitsPerSample / 8;
             if (bytesPerSample == 0 || source.Length % bytesPerSample != 0)
@@ -220,7 +231,9 @@ public sealed class SystemLoopbackCaptureService : IAsyncDisposable
                 for (var i = 0; i < source.Length; i += 4)
                 {
                     var sample = BitConverter.Int32BitsToSingle(BinaryPrimitives.ReadInt32LittleEndian(source.Slice(i, 4)));
-                    var scaled = Math.Clamp(sample * gain, -1f, 1f);
+                    var frame = i / (4 * waveFormat.Channels);
+                    var fade = GetFadeGain(frame, fadeFramesRemaining, fadeTotalFrames);
+                    var scaled = Math.Clamp(sample * gain * fade, -1f, 1f);
                     BinaryPrimitives.WriteInt32LittleEndian(destination.Slice(i, 4), BitConverter.SingleToInt32Bits(scaled));
                 }
                 return;
@@ -237,24 +250,30 @@ public sealed class SystemLoopbackCaptureService : IAsyncDisposable
                 case 8:
                     for (var i = 0; i < source.Length; i++)
                     {
+                        var frame = i / waveFormat.Channels;
+                        var fade = GetFadeGain(frame, fadeFramesRemaining, fadeTotalFrames);
                         var sample = source[i] - 128;
-                        destination[i] = (byte)(Math.Clamp((int)Math.Round(sample * gain), -128, 127) + 128);
+                        destination[i] = (byte)(Math.Clamp((int)Math.Round(sample * gain * fade), -128, 127) + 128);
                     }
                     break;
                 case 16:
                     for (var i = 0; i < source.Length; i += 2)
                     {
+                        var frame = i / (2 * waveFormat.Channels);
+                        var fade = GetFadeGain(frame, fadeFramesRemaining, fadeTotalFrames);
                         var sample = BinaryPrimitives.ReadInt16LittleEndian(source.Slice(i, 2));
-                        var scaled = (short)Math.Clamp((int)Math.Round(sample * gain), short.MinValue, short.MaxValue);
+                        var scaled = (short)Math.Clamp((int)Math.Round(sample * gain * fade), short.MinValue, short.MaxValue);
                         BinaryPrimitives.WriteInt16LittleEndian(destination.Slice(i, 2), scaled);
                     }
                     break;
                 case 24:
                     for (var i = 0; i < source.Length; i += 3)
                     {
+                        var frame = i / (3 * waveFormat.Channels);
+                        var fade = GetFadeGain(frame, fadeFramesRemaining, fadeTotalFrames);
                         var sample = source[i] | (source[i + 1] << 8) | (source[i + 2] << 16);
                         if ((sample & 0x800000) != 0) sample |= unchecked((int)0xFF000000);
-                        var scaled = (int)Math.Clamp(Math.Round(sample * (double)gain), -8388608d, 8388607d);
+                        var scaled = (int)Math.Clamp(Math.Round(sample * (double)gain * fade), -8388608d, 8388607d);
                         destination[i] = (byte)scaled;
                         destination[i + 1] = (byte)(scaled >> 8);
                         destination[i + 2] = (byte)(scaled >> 16);
@@ -263,8 +282,10 @@ public sealed class SystemLoopbackCaptureService : IAsyncDisposable
                 case 32:
                     for (var i = 0; i < source.Length; i += 4)
                     {
+                        var frame = i / (4 * waveFormat.Channels);
+                        var fade = GetFadeGain(frame, fadeFramesRemaining, fadeTotalFrames);
                         var sample = BinaryPrimitives.ReadInt32LittleEndian(source.Slice(i, 4));
-                        var scaled = (int)Math.Clamp(Math.Round(sample * (double)gain), int.MinValue, int.MaxValue);
+                        var scaled = (int)Math.Clamp(Math.Round(sample * (double)gain * fade), int.MinValue, int.MaxValue);
                         BinaryPrimitives.WriteInt32LittleEndian(destination.Slice(i, 4), scaled);
                     }
                     break;
@@ -272,6 +293,12 @@ public sealed class SystemLoopbackCaptureService : IAsyncDisposable
                     source.CopyTo(destination);
                     break;
             }
+        }
+
+        private static float GetFadeGain(int frameIndex, int framesRemaining, int totalFrames)
+        {
+            if (framesRemaining <= 0 || totalFrames <= 0) return 1f;
+            return Math.Clamp((totalFrames - framesRemaining + frameIndex + 1) / (float)totalFrames, 0f, 1f);
         }
 
         private void Player_PlaybackStopped(object? sender, StoppedEventArgs args)
