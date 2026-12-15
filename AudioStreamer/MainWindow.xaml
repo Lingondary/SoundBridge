@@ -69,6 +69,25 @@
                 </Grid>
             </ControlTemplate></Setter.Value></Setter>
         </Style>
+        <Style x:Key="ThemeCircleButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="42"/><Setter Property="Height" Value="42"/>
+            <Setter Property="MinHeight" Value="42"/><Setter Property="Padding" Value="0"/>
+            <Setter Property="FontFamily" Value="Segoe UI Symbol"/><Setter Property="FontSize" Value="19"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Background" Value="{DynamicResource ButtonBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ButtonBorderBrush}"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                <Border x:Name="Circle" Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="21">
+                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Circle" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
+                    <Trigger Property="IsPressed" Value="True"><Setter TargetName="Circle" Property="Opacity" Value="0.75"/></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
         <Style TargetType="Slider">
             <Setter Property="MinHeight" Value="26"/>
             <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider">
@@ -187,8 +206,8 @@
             <TextBlock x:Name="CaptureStatusText" Grid.Row="0" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" Margin="2,0,2,10" Text="Streaming is stopped."/>
             <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button x:Name="LightThemeButton" Content="☀" Width="42" Height="42" MinHeight="42" Padding="0" FontFamily="Segoe UI Symbol" FontSize="19" ToolTip="Light theme" Click="LightThemeButton_Click" Margin="0,0,8,0"/>
-                    <Button x:Name="DarkThemeButton" Content="☾" Width="42" Height="42" MinHeight="42" Padding="0" FontFamily="Segoe UI Symbol" FontSize="19" ToolTip="Dark theme" Click="DarkThemeButton_Click"/>
+                    <Button x:Name="LightThemeButton" Style="{StaticResource ThemeCircleButtonStyle}" Content="☀" ToolTip="Light theme" Click="LightThemeButton_Click" Margin="0,0,8,0"/>
+                    <Button x:Name="DarkThemeButton" Style="{StaticResource ThemeCircleButtonStyle}" Content="☾" ToolTip="Dark theme" Click="DarkThemeButton_Click"/>
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal">
                     <Button x:Name="ToggleCaptureButton" Content="Start streaming" Click="ToggleCaptureButton_Click" MinWidth="132" Margin="0,0,8,0"/>
