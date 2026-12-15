@@ -139,15 +139,8 @@ public partial class MainWindow : Window
     private void MinimizeWindowButton_Click(object sender, RoutedEventArgs e) =>
         WindowState = WindowState.Minimized;
 
-    private void MaximizeRestoreWindowButton_Click(object sender, RoutedEventArgs e) =>
-        WindowState = WindowState == WindowState.Maximized
-            ? WindowState.Normal
-            : WindowState.Maximized;
-
     private void CloseWindowButton_Click(object sender, RoutedEventArgs e) => Close();
 
-    private void MainWindow_StateChanged(object? sender, EventArgs e) =>
-        MaximizeRestoreButton.Content = WindowState == WindowState.Maximized ? "\uE923" : "\uE922";
     private void LightThemeButton_Click(object sender, RoutedEventArgs e) => ApplyTheme(true);
     private void DarkThemeButton_Click(object sender, RoutedEventArgs e) => ApplyTheme(false);
 
