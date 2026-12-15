@@ -43,31 +43,42 @@ public partial class MainWindow : Window
         if (SourceDeviceComboBox.SelectedItem is not PlaybackDeviceInfo source)
         {
             MessageBox.Show(this, "Select a source playback device first.",
-                "System-wide capture", MessageBoxButton.OK, MessageBoxImage.Information);
+                "System-wide streaming", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        ToggleCaptureButton.IsEnabled = false;
-        CaptureStatusText.Text = "Starting loopback capture...";
+        var selectedOutputs = outputDevices.Where(device => device.IsSelected).ToList();
+        if (selectedOutputs.Count != 1)
+        {
+            MessageBox.Show(this, "Select exactly one output device for this streaming test.",
+                "System-wide streaming", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
 
+        var output = selectedOutputs[0];
+        ToggleCaptureButton.IsEnabled = false;
+        CaptureStatusText.Text = "Starting audio stream...";
+
+        var service = new SystemLoopbackCaptureService();
         try
         {
-            var service = new SystemLoopbackCaptureService();
-            service.Start(source.Id);
+            await service.StartAsync(source.Id, output.Id);
             captureService = service;
 
             SourceDeviceComboBox.IsEnabled = false;
+            OutputDevicesList.IsEnabled = false;
             RefreshDevicesButton.IsEnabled = false;
-            ToggleCaptureButton.Content = "Stop capture";
-            CaptureStatusText.Text = $"Capturing {source.Name} — {service.FormatDescription}";
+            ToggleCaptureButton.Content = "Stop streaming";
+            CaptureStatusText.Text = $"Streaming {source.Name} → {output.Name} — {service.FormatDescription}";
             captureUiTimer.Start();
         }
         catch (Exception exception)
         {
-            CaptureStatusText.Text = "Capture could not be started.";
+            await service.DisposeAsync();
+            CaptureStatusText.Text = "Audio stream could not be started.";
             MessageBox.Show(this,
-                $"WASAPI loopback capture failed.\n\n{exception.Message}",
-                "System-wide capture", MessageBoxButton.OK, MessageBoxImage.Error);
+                $"WASAPI capture or playback could not be started.\n\n{exception.Message}",
+                "System-wide streaming", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -83,19 +94,21 @@ public partial class MainWindow : Window
         {
             var message = captureService.LastError.Message;
             await StopCaptureAsync();
-            CaptureStatusText.Text = $"Capture stopped: {message}";
+            CaptureStatusText.Text = $"Streaming stopped: {message}";
             return;
         }
 
         if (!captureService.IsRunning)
         {
             await StopCaptureAsync();
-            CaptureStatusText.Text = "Capture stopped.";
+            CaptureStatusText.Text = "Streaming stopped.";
             return;
         }
 
-        var kilobytes = captureService.CapturedBytes / 1024d;
-        CaptureStatusText.Text = $"Capturing — {captureService.FormatDescription} — {kilobytes:N0} KB received";
+        var receivedKb = captureService.CapturedBytes / 1024d;
+        var consumedKb = captureService.PlayedBytes / 1024d;
+        CaptureStatusText.Text =
+            $"Streaming — {captureService.FormatDescription} — received {receivedKb:N0} KB / consumed {consumedKb:N0} KB";
     }
 
     private async Task StopCaptureAsync()
@@ -116,8 +129,9 @@ public partial class MainWindow : Window
         finally
         {
             SourceDeviceComboBox.IsEnabled = true;
+            OutputDevicesList.IsEnabled = true;
             RefreshDevicesButton.IsEnabled = true;
-            ToggleCaptureButton.Content = "Start capture";
+            ToggleCaptureButton.Content = "Start streaming";
             ToggleCaptureButton.IsEnabled = true;
             isStoppingCapture = false;
         }
@@ -182,6 +196,19 @@ public partial class MainWindow : Window
 
         RebuildOutputDeviceList();
         UpdateDeviceStatus();
+    }
+
+    private void OutputDeviceCheckBox_Checked(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox selectedCheckBox ||
+            selectedCheckBox.DataContext is not PlaybackDeviceInfo selectedDevice)
+            return;
+
+        foreach (var device in outputDevices)
+        {
+            if (!ReferenceEquals(device, selectedDevice))
+                device.IsSelected = false;
+        }
     }
 
     private void RebuildOutputDeviceList()

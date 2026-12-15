@@ -18,26 +18,33 @@ Only active render endpoints are listed. The multimedia default endpoint is mark
 
 ### Capture
 - System-wide capture uses WASAPI loopback on the selected render endpoint through NAudio 3's WasapiRecorderBuilder.
-- Capture packets are counted on the audio callback; the callback does not touch WPF controls or retain the callback-scoped buffer.
+- Capture packets are copied into a bounded audio ring buffer on the recorder callback; the callback does not touch WPF controls or retain the callback-scoped buffer.
+- The capture format is taken directly from the recorder's negotiated WaveFormat.
 - The recorder owns its endpoint client for the duration of capture and is disposed before its MMDevice and enumerator.
 - Per-application capture: a process-scoped capture provider. The provider must report whether the current Windows version supports the selected implementation.
 
 ### Routing engine
-The routing engine receives captured audio and distributes it to independent destination pipelines. It owns lifecycle, cancellation, error propagation, and routing state.
+The current vertical slice connects one loopback source to exactly one output endpoint. The routing service owns capture, buffering, playback, lifecycle, and error propagation.
+
+The ring buffer is bounded to approximately two seconds of audio. On overflow it discards the oldest complete audio frames to prevent latency from growing without limit. On underrun it supplies silence while keeping the playback stream alive. The consumed-byte counter measures audio data removed from the ring buffer, not hardware-confirmed rendered bytes.
 
 ### Destination pipeline
-Each output has its own playback client, buffer, format conversion/resampling stage where required, volume control, and latency/drift monitoring.
+- Playback uses NAudio 3's WasapiPlayer in shared mode with an 80 ms requested latency and MMCSS "Pro Audio" priority.
+- Shared-mode Windows audio engine format adaptation is used for the selected output endpoint.
+- Each future output will have its own playback client and ring buffer, with format conversion/resampling where required, volume control, and latency/drift monitoring.
 
 ## Important constraints
 - A loopback source must not also be selected as its own destination.
+- The current UI permits exactly one destination while the single-output path is being verified.
 - Audio callbacks must remain lightweight and must not block on UI work.
-- Capture and playback formats may differ; format conversion must be explicit.
+- Capture and playback formats may differ; shared-mode engine conversion is relied on for the current path. Sample-rate conversion and explicit drift correction remain future work.
 - Process Loopback Capture is not available on Windows 10 build 19045. Per-application mode must remain unavailable until a compatible implementation is selected and tested.
 
 ## Implementation stages
 1. WPF executable shell and repository structure.
 2. Playback endpoint discovery and selection.
 3. System-wide loopback capture and capture-stream verification.
-4. Single-destination playback, then multiple destinations with independent buffering and volume.
-5. Per-application capture compatibility investigation and implementation.
-6. Latency, drift, recovery, and end-to-end testing.
+4. Single-destination playback with bounded buffering and stream status.
+5. Multiple destinations with independent buffering, volume, and drift handling.
+6. Per-application capture compatibility investigation and implementation.
+7. Latency, recovery, and end-to-end testing.

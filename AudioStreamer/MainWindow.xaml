@@ -66,7 +66,7 @@
                     CornerRadius="14" Padding="12,7" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal">
                     <Ellipse Width="7" Height="7" Fill="#E6B45C" Margin="0,0,8,0" />
-                    <TextBlock Text="CAPTURE TEST" FontSize="11" FontWeight="SemiBold" Foreground="#E6B45C" />
+                    <TextBlock Text="SINGLE OUTPUT TEST" FontSize="11" FontWeight="SemiBold" Foreground="#E6B45C" />
                 </StackPanel>
             </Border>
         </Grid>
@@ -94,21 +94,21 @@
                             BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="22">
                         <StackPanel>
                             <TextBlock Text="Source device" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock Text="Audio from this playback device will be captured."
+                            <TextBlock Text="Audio from this playback device will be captured and forwarded."
                                        Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,16" />
                             <ComboBox x:Name="SourceDeviceComboBox" DisplayMemberPath="DisplayName"
                                       SelectionChanged="SourceDeviceComboBox_SelectionChanged" />
                             <TextBlock Text="How it works" FontSize="14" FontWeight="SemiBold" Margin="0,28,0,8" />
                             <TextBlock Style="{StaticResource SecondaryTextStyle}"
-                                       Text="System-wide mode captures the mixed audio rendered by the selected playback device. This test verifies capture only; no audio is forwarded yet." />
+                                       Text="System-wide mode captures the mixed audio rendered by the selected playback device, buffers it, and plays it through the selected output. The source cannot also be used as an output." />
                             <TextBlock x:Name="DeviceStatusText" Style="{StaticResource SecondaryTextStyle}"
                                        Margin="0,18,0,0" Text="Looking for playback devices..." />
                             <Border Background="#151B25" BorderBrush="#2B3442" BorderThickness="1"
                                     CornerRadius="8" Padding="12" Margin="0,18,0,0">
                                 <StackPanel>
-                                    <TextBlock Text="Loopback capture" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                    <TextBlock Text="Audio stream" FontWeight="SemiBold" Margin="0,0,0,6" />
                                     <TextBlock x:Name="CaptureStatusText" Style="{StaticResource SecondaryTextStyle}"
-                                               Text="Capture is stopped." />
+                                               Text="Streaming is stopped." />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -123,8 +123,8 @@
                                 <RowDefinition Height="*" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <TextBlock Text="Output devices" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock Grid.Row="1" Text="Select one or more devices to receive the audio."
+                            <TextBlock Text="Output device" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock Grid.Row="1" Text="Select exactly one device for this test."
                                        Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,12" />
                             <Grid Grid.Row="2">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -132,7 +132,8 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <CheckBox Content="{Binding DisplayName}"
-                                                          IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                                                          IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                          Checked="OutputDeviceCheckBox_Checked" />
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
@@ -142,7 +143,7 @@
                                            VerticalAlignment="Center" TextAlignment="Center" Visibility="Collapsed" />
                             </Grid>
                             <TextBlock Grid.Row="3"
-                                       Text="The source device is automatically excluded from destinations to prevent an audio feedback loop."
+                                       Text="Only one destination is active in this stage. Multi-output routing will be added after this path is verified."
                                        Style="{StaticResource SecondaryTextStyle}" Margin="0,12,0,0" />
                         </Grid>
                     </Border>
@@ -170,11 +171,11 @@
         </TabControl>
 
         <Grid Grid.Row="3">
-            <TextBlock Text="Capture test only — output routing is not active yet."
+            <TextBlock Text="Single-output streaming test — multi-output routing comes next."
                        Style="{StaticResource SecondaryTextStyle}" VerticalAlignment="Center" />
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button x:Name="ToggleCaptureButton" Content="Start capture" Click="ToggleCaptureButton_Click"
-                        MinWidth="140" Margin="0,0,10,0" />
+                <Button x:Name="ToggleCaptureButton" Content="Start streaming" Click="ToggleCaptureButton_Click"
+                        MinWidth="150" Margin="0,0,10,0" />
                 <Button x:Name="RefreshDevicesButton" Content="Refresh devices" Click="RefreshDevicesButton_Click"
                         MinWidth="150" />
             </StackPanel>
