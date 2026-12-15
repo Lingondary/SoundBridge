@@ -99,7 +99,7 @@
                                                 <ColumnDefinition Width="40" />
                                             </Grid.ColumnDefinitions>
                                             <ComboBox Grid.Column="0"
-                                                ItemsSource="{Binding DataContext.AvailableOutputDevices, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                                                ItemsSource="{Binding AvailableOutputDevices, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
                                                 SelectedItem="{Binding SelectedDevice, Mode=TwoWay}"
                                                 DisplayMemberPath="DisplayName"
                                                 SelectionChanged="OutputDeviceComboBox_SelectionChanged" />
