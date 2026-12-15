@@ -9,12 +9,15 @@ namespace AudioStreamer;
 public partial class MainWindow : Window
 {
     private readonly PlaybackDeviceCatalog deviceCatalog = new();
+    private readonly ObservableCollection<PlaybackDeviceInfo> allDevices = [];
     private readonly ObservableCollection<PlaybackDeviceInfo> outputDevices = [];
     private bool isRefreshing;
+    private bool isUpdatingSourceSelection;
 
     public MainWindow()
     {
         InitializeComponent();
+        SourceDeviceComboBox.ItemsSource = allDevices;
         OutputDevicesList.ItemsSource = outputDevices;
     }
 
@@ -39,33 +42,31 @@ public partial class MainWindow : Window
         try
         {
             var discovered = await Task.Run(deviceCatalog.GetPlaybackDevices);
-            outputDevices.Clear();
 
+            allDevices.Clear();
             foreach (var device in discovered)
             {
                 device.IsSelected = selectedOutputIds.Contains(device.Id);
-                outputDevices.Add(device);
+                allDevices.Add(device);
             }
 
-            SourceDeviceComboBox.ItemsSource = outputDevices;
-            SourceDeviceComboBox.SelectedItem =
-                outputDevices.FirstOrDefault(d => string.Equals(d.Id, previousSourceId, StringComparison.OrdinalIgnoreCase))
-                ?? outputDevices.FirstOrDefault(d => d.IsDefault)
-                ?? outputDevices.FirstOrDefault();
+            var source = allDevices.FirstOrDefault(d =>
+                string.Equals(d.Id, previousSourceId, StringComparison.OrdinalIgnoreCase))
+                ?? allDevices.FirstOrDefault(d => d.IsDefault)
+                ?? allDevices.FirstOrDefault();
 
-            UpdateSourceDeviceState();
-            OutputEmptyText.Visibility = outputDevices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            DeviceStatusText.Text = outputDevices.Count switch
-            {
-                0 => "No active playback devices found.",
-                1 => "1 active playback device found.",
-                _ => $"{outputDevices.Count} active playback devices found."
-            };
+            isUpdatingSourceSelection = true;
+            SourceDeviceComboBox.SelectedItem = source;
+            isUpdatingSourceSelection = false;
+
+            RebuildOutputDeviceList();
+            UpdateDeviceStatus();
         }
         catch (Exception exception)
         {
+            allDevices.Clear();
             outputDevices.Clear();
-            SourceDeviceComboBox.ItemsSource = null;
+            SourceDeviceComboBox.SelectedItem = null;
             OutputEmptyText.Visibility = Visibility.Visible;
             DeviceStatusText.Text = "Could not enumerate playback devices.";
             MessageBox.Show(this, $"Windows audio device discovery failed.\n\n{exception.Message}",
@@ -73,20 +74,51 @@ public partial class MainWindow : Window
         }
         finally
         {
+            isUpdatingSourceSelection = false;
             RefreshDevicesButton.IsEnabled = true;
             isRefreshing = false;
         }
     }
 
-    private void SourceDeviceComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
-        UpdateSourceDeviceState();
+    private void SourceDeviceComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (isUpdatingSourceSelection) return;
 
-    private void UpdateSourceDeviceState()
+        RebuildOutputDeviceList();
+        UpdateDeviceStatus();
+    }
+
+    private void RebuildOutputDeviceList()
     {
         var sourceId = (SourceDeviceComboBox.SelectedItem as PlaybackDeviceInfo)?.Id;
-        foreach (var device in outputDevices)
+
+        // The source is not present in the output collection at all.
+        // This makes selecting it as a destination impossible in the UI and data model.
+        outputDevices.Clear();
+
+        foreach (var device in allDevices)
         {
-            device.IsSource = string.Equals(device.Id, sourceId, StringComparison.OrdinalIgnoreCase);
+            if (string.Equals(device.Id, sourceId, StringComparison.OrdinalIgnoreCase))
+            {
+                device.IsSelected = false;
+                continue;
+            }
+
+            outputDevices.Add(device);
         }
+    }
+
+    private void UpdateDeviceStatus()
+    {
+        OutputEmptyText.Visibility = outputDevices.Count == 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        DeviceStatusText.Text = allDevices.Count switch
+        {
+            0 => "No active playback devices found.",
+            1 => "1 active playback device found. No other output devices are available.",
+            _ => $"{allDevices.Count} active playback devices found."
+        };
     }
 }

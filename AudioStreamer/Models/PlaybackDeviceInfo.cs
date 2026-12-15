@@ -6,7 +6,6 @@ namespace AudioStreamer.Models;
 public sealed class PlaybackDeviceInfo : INotifyPropertyChanged
 {
     private bool isSelected;
-    private bool isSource;
 
     public PlaybackDeviceInfo(string id, string name, bool isDefault)
     {
@@ -25,26 +24,12 @@ public sealed class PlaybackDeviceInfo : INotifyPropertyChanged
         get => isSelected;
         set
         {
-            if (isSelected == value || (value && IsSource)) return;
+            if (isSelected == value) return;
             isSelected = value;
             OnPropertyChanged();
         }
     }
 
-    public bool IsSource
-    {
-        get => isSource;
-        set
-        {
-            if (isSource == value) return;
-            isSource = value;
-            if (isSource) IsSelected = false;
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(IsAvailableAsOutput));
-        }
-    }
-
-    public bool IsAvailableAsOutput => !IsSource;
     public event PropertyChangedEventHandler? PropertyChanged;
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>

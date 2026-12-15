@@ -130,7 +130,7 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </ScrollViewer>
-                                <TextBlock x:Name="OutputEmptyText" Text="No active playback devices were found."
+                                <TextBlock x:Name="OutputEmptyText" Text="No other active playback devices are available."
                                            Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Center"
                                            VerticalAlignment="Center" TextAlignment="Center" Visibility="Collapsed" />
                             </Grid>
