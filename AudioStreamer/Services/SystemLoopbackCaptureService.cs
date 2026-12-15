@@ -6,6 +6,10 @@ namespace AudioStreamer.Services;
 
 public sealed class SystemLoopbackCaptureService : IAsyncDisposable
 {
+    private const int CaptureBufferMilliseconds = 10;
+    private const int RequestedPlaybackLatencyMilliseconds = 20;
+    private const int MaximumQueuedAudioMilliseconds = 60;
+
     private MMDeviceEnumerator? enumerator;
     private MMDevice? sourceDevice;
     private MMDevice? outputDevice;
@@ -18,6 +22,10 @@ public sealed class SystemLoopbackCaptureService : IAsyncDisposable
 
     public long CapturedBytes => Interlocked.Read(ref capturedBytes);
     public long PlayedBytes => audioBuffer?.PlayedBytes ?? 0;
+    public double BufferedMilliseconds => audioBuffer?.BufferedMilliseconds ?? 0;
+    public int PlaybackLatencyMilliseconds => player?.LatencyMilliseconds ?? 0;
+    public bool IsLowLatencyActive => player?.LowLatencyActive ?? false;
+    public string? LowLatencyUnavailableReason => player?.LowLatencyUnavailableReason;
     public string? FormatDescription => captureFormat is null
         ? null
         : $"{captureFormat.SampleRate:N0} Hz, {captureFormat.Channels} ch, " +
@@ -41,18 +49,18 @@ public sealed class SystemLoopbackCaptureService : IAsyncDisposable
             recorder = new WasapiRecorderBuilder()
                 .WithDevice(sourceDevice)
                 .WithLoopbackCapture()
-                .WithBufferLength(50)
+                .WithBufferLength(CaptureBufferMilliseconds)
                 .WithMmcssThreadPriority("Pro Audio")
                 .Build();
 
             captureFormat = recorder.WaveFormat;
-            audioBuffer = new AudioRingBuffer(captureFormat,
-                Math.Max(captureFormat.AverageBytesPerSecond * 2, captureFormat.BlockAlign * 1024));
+            audioBuffer = new AudioRingBuffer(captureFormat, MaximumQueuedAudioMilliseconds);
 
             player = new WasapiPlayerBuilder()
                 .WithDevice(outputDevice)
                 .WithSharedMode()
-                .WithLatency(80)
+                .WithLatency(RequestedPlaybackLatencyMilliseconds)
+                .WithLowLatency()
                 .WithMmcssThreadPriority("Pro Audio")
                 .Build();
 
@@ -129,37 +137,53 @@ public sealed class SystemLoopbackCaptureService : IAsyncDisposable
         private readonly byte[] buffer;
         private readonly object sync = new();
         private readonly int blockAlign;
+        private readonly int maximumQueuedBytes;
         private int readPosition;
         private int writePosition;
         private int count;
         private long playedBytes;
 
-        public AudioRingBuffer(WaveFormat waveFormat, int capacity)
+        public AudioRingBuffer(WaveFormat waveFormat, int maximumQueuedMilliseconds)
         {
             WaveFormat = waveFormat;
             blockAlign = waveFormat.BlockAlign;
-            var alignedCapacity = capacity - capacity % blockAlign;
-            buffer = new byte[Math.Max(alignedCapacity, blockAlign)];
+
+            var requestedBytes = (int)((long)waveFormat.AverageBytesPerSecond *
+                maximumQueuedMilliseconds / 1000);
+            maximumQueuedBytes = Math.Max(blockAlign,
+                requestedBytes - requestedBytes % blockAlign);
+
+            var capacity = Math.Max(maximumQueuedBytes * 2, waveFormat.AverageBytesPerSecond / 4);
+            capacity -= capacity % blockAlign;
+            buffer = new byte[Math.Max(capacity, blockAlign)];
         }
 
         public WaveFormat WaveFormat { get; }
         public long PlayedBytes => Interlocked.Read(ref playedBytes);
+
+        public double BufferedMilliseconds
+        {
+            get
+            {
+                lock (sync)
+                    return count * 1000d / WaveFormat.AverageBytesPerSecond;
+            }
+        }
 
         public void Write(ReadOnlySpan<byte> source)
         {
             var length = source.Length - source.Length % blockAlign;
             if (length <= 0) return;
 
-            source = source[..length];
-            if (length > buffer.Length)
+            if (length > maximumQueuedBytes)
             {
-                source = source[(length - buffer.Length)..];
-                length = source.Length;
+                source = source[(length - maximumQueuedBytes)..];
+                length = maximumQueuedBytes;
             }
 
             lock (sync)
             {
-                var overflow = count + length - buffer.Length;
+                var overflow = count + length - maximumQueuedBytes;
                 if (overflow > 0)
                 {
                     var discard = Math.Min(count,

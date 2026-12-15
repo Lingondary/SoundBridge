@@ -107,8 +107,10 @@ public partial class MainWindow : Window
 
         var receivedKb = captureService.CapturedBytes / 1024d;
         var consumedKb = captureService.PlayedBytes / 1024d;
+        var latencyMode = captureService.IsLowLatencyActive ? "IAudioClient3 low-latency" : "standard shared mode";
         CaptureStatusText.Text =
-            $"Streaming — {captureService.FormatDescription} — received {receivedKb:N0} KB / consumed {consumedKb:N0} KB";
+            $"Streaming — {captureService.FormatDescription} — received {receivedKb:N0} KB / consumed {consumedKb:N0} KB — " +
+            $"queued {captureService.BufferedMilliseconds:N0} ms / output {captureService.PlaybackLatencyMilliseconds} ms — {latencyMode}";
     }
 
     private async Task StopCaptureAsync()
