@@ -7,7 +7,7 @@
         WindowStyle="None" ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource WindowBackgroundBrush}"
-        Foreground="{DynamicResource PrimaryTextBrush}" FontFamily="Segoe UI" Loaded="MainWindow_Loaded">
+        Foreground="{DynamicResource PrimaryTextBrush}" FontFamily="Segoe UI" Loaded="MainWindow_Loaded" Closing="MainWindow_Closing">
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="42" ResizeBorderThickness="6"
                             GlassFrameThickness="0" CornerRadius="0"
