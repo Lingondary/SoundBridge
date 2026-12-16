@@ -49,6 +49,7 @@ public sealed class SystemLoopbackCaptureService : IAsyncDisposable
                 .WithLoopbackCapture().WithBufferLength(CaptureBufferMilliseconds)
                 .WithMmcssThreadPriority("Pro Audio").Build();
             captureFormat = recorder.WaveFormat;
+            EnsureGainFormatSupported(captureFormat);
 
             foreach (var outputId in outputIds)
             {
@@ -134,6 +135,24 @@ public sealed class SystemLoopbackCaptureService : IAsyncDisposable
     {
         if (args.Exception is not null)
             Volatile.Write(ref lastError, args.Exception);
+    }
+
+    private static void EnsureGainFormatSupported(WaveFormat format)
+    {
+        var encoding = format.Encoding;
+        if (encoding == WaveFormatEncoding.Extensible && format is WaveFormatExtensible extensible)
+        {
+            if (extensible.SubFormat == new Guid("00000003-0000-0010-8000-00aa00389b71"))
+                encoding = WaveFormatEncoding.IeeeFloat;
+            else if (extensible.SubFormat == new Guid("00000001-0000-0010-8000-00aa00389b71"))
+                encoding = WaveFormatEncoding.Pcm;
+        }
+
+        var supported = encoding == WaveFormatEncoding.IeeeFloat && format.BitsPerSample == 32
+            || encoding == WaveFormatEncoding.Pcm && format.BitsPerSample is 8 or 16 or 24 or 32;
+        if (!supported)
+            throw new NotSupportedException(
+                $"The source audio format ({format.Encoding}, {format.BitsPerSample}-bit) is not supported for per-output volume and mute.");
     }
 
     public sealed record OutputSettings(int VolumePercent, bool IsMuted);
