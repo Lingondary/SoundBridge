@@ -1,80 +1,25 @@
 # SoundBridge
 
-**SoundBridge 1.0** is a Windows desktop audio-routing application that captures audio from one Windows playback device and streams it to multiple playback devices simultaneously.
+SoundBridge is a Windows desktop application for routing system audio from one playback device to multiple playback devices simultaneously.
 
-It routes **system audio from a playback endpoint**. It does not capture individual applications.
-
-## Current release
-
-- **Application version:** 1.0 (file/assembly version 1.0.0)
-- **Platform:** Windows 10 / Windows 11, x64
-- **Release formats:** single-file executable, available as framework-dependent or self-contained
-- **Executable:** `SoundBridge.exe`
-
-The application displays its current version in the window title bar.
+It captures audio from a selected Windows playback endpoint using WASAPI loopback and distributes the audio to the selected output devices. SoundBridge works with system audio and does not capture individual applications.
 
 ## Features
 
-- Select a Windows playback endpoint as the audio source using WASAPI loopback capture.
-- Stream the source audio to multiple playback endpoints simultaneously.
-- Add and remove output routes independently.
-- Set an independent volume level (0–100%) and mute state for every output.
-- Prevent selecting the source endpoint as an output and block duplicate output routes.
-- Preserve selected output devices when the device list is refreshed, provided those devices remain available.
-- Show output status, queue depth, and playback latency.
-- Use WASAPI shared-mode playback, requesting low-latency initialization where the endpoint and Windows audio stack support it.
-- Continue routing to working outputs if an individual output encounters an error; report output failures separately.
+- Route audio from one Windows playback device to multiple output devices at the same time.
+- Add and remove output devices independently.
+- Control the volume and mute state of each output separately.
+- Prevent selecting the source device as an output and block duplicate output routes.
+- Display the status of each output, including its audio queue and playback latency.
+- Continue playback through working outputs if another output encounters an error.
+- Refresh the available device list while preserving valid output selections.
 - Switch between dark and light themes.
-- Minimize to the system tray and restore or exit from the tray icon.
+- Minimize the application to the system tray.
 
-Per-output volume and mute are applied by SoundBridge in its audio pipeline. They do not change the Windows system volume for the device.
+Volume and mute controls are applied independently by SoundBridge to each output stream. They do not change the Windows system volume.
 
-## Download and deployment
+## Audio routing
 
-The 1.0 release is available in two Windows x64 single-file builds:
+SoundBridge uses WASAPI loopback capture to receive audio rendered by the selected Windows playback endpoint. Each output device has its own playback stream and audio queue, allowing its volume, mute state, and playback status to be managed independently.
 
-| Build | Approximate size | Runtime requirement |
-|---|---:|---|
-| Framework-dependent | 1.43 MB | Requires **.NET 10 Desktop Runtime (x64)** |
-| Self-contained, compressed | 72.36 MB | No separate .NET installation required |
-
-Both builds produce `SoundBridge.exe`. The framework-dependent build is the compact option for systems that already have the required runtime. The self-contained build includes the .NET runtime and is intended for systems without it.
-
-The published builds have been built and functionally tested.
-
-## Requirements
-
-### To run
-
-- Windows 10 or Windows 11, x64.
-- For the framework-dependent build: .NET 10 Desktop Runtime (x64).
-- The self-contained build does not require a separately installed .NET runtime.
-
-### To build from source
-
-- .NET 10 SDK.
-- Visual Studio with the .NET desktop development workload, or the .NET 10 SDK command-line tools.
-
-## Build from source
-
-1. Clone this repository.
-2. Open `AudioStreamer.slnx` in Visual Studio.
-3. Restore NuGet packages.
-4. Build the `AudioStreamer` project in Release configuration.
-
-The project targets `net10.0-windows`. The executable and product name are `SoundBridge`.
-
-## Scope and limitations
-
-- The source is a Windows playback endpoint captured with WASAPI loopback. SoundBridge captures the audio rendered by that endpoint, not audio from one selected application.
-- Outputs must be available Windows playback endpoints. An output can fail to initialize if its driver or supported audio format is incompatible; failures are reported per output.
-- Per-output volume and mute support PCM 8/16/24/32-bit and IEEE Float 32-bit audio. Unsupported source formats are rejected at startup rather than silently bypassing volume and mute.
-- Low latency is requested where supported. Actual latency depends on the endpoint, driver, and Windows audio engine.
-- SoundBridge currently has no installer, automatic updater, automatic startup option, or code-signing certificate.
-- User settings are not persisted between application launches.
-
-## License
-
-SoundBridge is distributed under the **MIT License**. You may use, copy, modify, merge, publish, distribute, sublicense, and sell copies of the software, subject to the conditions in the [LICENSE](LICENSE) file.
-
-The MIT License applies to this repository's code. Third-party dependencies and included components remain subject to their own licenses and notices.
+The application requests low-latency audio operation where supported by the device and Windows audio stack. Actual latency depends on the selected devices, their drivers, and the Windows audio engine.
