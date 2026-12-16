@@ -26,6 +26,7 @@ public partial class MainWindow : Window
     private System.Windows.Forms.NotifyIcon? trayIcon;
     private System.Drawing.Icon? applicationIcon;
     private bool isRefreshing, isUpdatingSourceSelection, isStoppingCapture;
+    private bool isStartingCapture, closeAfterStart, allowClose;
 
     public ObservableCollection<PlaybackDeviceInfo> AvailableOutputDevices => availableOutputDevices;
 
@@ -74,6 +75,25 @@ public partial class MainWindow : Window
             if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
             Activate();
         });
+    }
+
+    private async void MainWindow_Closing(object? sender, CancelEventArgs e)
+    {
+        if (allowClose) return;
+
+        if (isStartingCapture)
+        {
+            e.Cancel = true;
+            closeAfterStart = true;
+            return;
+        }
+
+        if (captureService is null) return;
+
+        e.Cancel = true;
+        await StopCaptureAsync();
+        allowClose = true;
+        Close();
     }
 
     private void MainWindow_Closed(object? sender, EventArgs e)
@@ -233,6 +253,7 @@ public partial class MainWindow : Window
         SetConfigurationEnabled(false);
         try
         {
+            isStartingCapture = true;
             await service.StartAsync(source.Id, selectedOutputs.Select(device => device.Id).ToArray(), settings);
             captureService = service;
             ToggleCaptureButton.Content = "Stop streaming";
@@ -248,7 +269,19 @@ public partial class MainWindow : Window
                 $"WASAPI capture or one of the output devices could not be started. No stream was left running.\n\n{exception.Message}",
                 "SoundBridge", MessageBoxButton.OK, MessageBoxImage.Error);
         }
-        finally { ToggleCaptureButton.IsEnabled = true; }
+        finally
+        {
+            isStartingCapture = false;
+            ToggleCaptureButton.IsEnabled = true;
+            if (closeAfterStart)
+            {
+                closeAfterStart = false;
+                if (captureService is not null)
+                    await StopCaptureAsync();
+                allowClose = true;
+                Close();
+            }
+        }
     }
 
     private async void CaptureUiTimer_Tick(object? sender, EventArgs e)
