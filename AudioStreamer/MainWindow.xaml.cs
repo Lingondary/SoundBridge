@@ -112,8 +112,8 @@ public partial class MainWindow : Window
                 EndCap = LineCap.Round,
                 LineJoin = LineJoin.Round
             };
-            graphics.DrawArc(bridgePen, 7, 7, 18, 18, 180, 180);
-            graphics.DrawLine(bridgePen, 7, 16, 25, 16);
+            graphics.DrawArc(bridgePen, 7, 9, 18, 18, 180, 180);
+            graphics.DrawLine(bridgePen, 7, 18, 25, 18);
         }
 
         var handle = bitmap.GetHicon();
