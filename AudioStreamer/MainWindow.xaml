@@ -79,7 +79,9 @@
             <Setter Property="MinHeight" Value="34" />
             <Style.Triggers>
                 <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Foreground" Value="#000000" />
+                    <Setter Property="Foreground" Value="{DynamicResource DisabledButtonForegroundBrush}" />
+                    <Setter Property="Background" Value="{DynamicResource DisabledButtonBackgroundBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource ButtonBorderBrush}" />
                 </Trigger>
             </Style.Triggers>
         </Style>
