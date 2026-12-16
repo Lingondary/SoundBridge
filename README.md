@@ -97,4 +97,6 @@ Native components may be extracted to a temporary directory when the application
 
 ## License
 
-No license has been declared yet. Until a license is added to this repository, do not assume that the source code is licensed for redistribution or modification.
+SoundBridge is distributed under the **MIT License**. You may use, copy, modify, merge, publish, distribute, sublicense, and sell copies of the software, subject to the conditions in the [LICENSE](LICENSE) file.
+
+The MIT License applies to this repository's code. Third-party dependencies and included components remain subject to their own licenses and notices.
