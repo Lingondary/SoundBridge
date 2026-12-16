@@ -149,14 +149,16 @@ public partial class MainWindow : Window
                 ["WindowBackgroundBrush"]="#F4F5F7", ["PanelBackgroundBrush"]="#FFFFFF", ["PanelBorderBrush"]="#E0E3E8",
                 ["PrimaryTextBrush"]="#17181C", ["SecondaryTextBrush"]="#6B707A", ["AccentBrush"]="#6957E8",
                 ["InputBackgroundBrush"]="#F8F9FB", ["InputBorderBrush"]="#D7DBE2", ["RowBackgroundBrush"]="#F8F9FB",
-                ["TrackBackgroundBrush"]="#E3E6EC", ["ButtonBackgroundBrush"]="#F0F1F4", ["ButtonBorderBrush"]="#D8DCE3", ["HoverBrush"]="#E8EAF0"
+                ["TrackBackgroundBrush"]="#E3E6EC", ["ButtonBackgroundBrush"]="#F0F1F4", ["ButtonBorderBrush"]="#D8DCE3", ["HoverBrush"]="#E8EAF0",
+                ["DisabledButtonBackgroundBrush"]="#E8E9ED", ["DisabledButtonForegroundBrush"]="#8A8D96"
             }
             : new Dictionary<string, string>
             {
                 ["WindowBackgroundBrush"]="#000000", ["PanelBackgroundBrush"]="#09090B", ["PanelBorderBrush"]="#252529",
                 ["PrimaryTextBrush"]="#F5F5F7", ["SecondaryTextBrush"]="#A1A1AA", ["AccentBrush"]="#8B7CFF",
                 ["InputBackgroundBrush"]="#111114", ["InputBorderBrush"]="#303036", ["RowBackgroundBrush"]="#101013",
-                ["TrackBackgroundBrush"]="#303036", ["ButtonBackgroundBrush"]="#17171B", ["ButtonBorderBrush"]="#303036", ["HoverBrush"]="#202026"
+                ["TrackBackgroundBrush"]="#303036", ["ButtonBackgroundBrush"]="#17171B", ["ButtonBorderBrush"]="#303036", ["HoverBrush"]="#202026",
+                ["DisabledButtonBackgroundBrush"]="#17171B", ["DisabledButtonForegroundBrush"]="#777780"
             };
         foreach (var pair in palette)
             Application.Current.Resources[pair.Key] = new System.Windows.Media.SolidColorBrush(
