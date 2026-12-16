@@ -15,7 +15,7 @@ It is designed for **system audio routing between playback devices**. It does no
 - Display per-output queue depth and playback latency.
 - Use WASAPI shared-mode playback, with low-latency initialization when the endpoint and Windows audio stack support it.
 - Dark and light themes.
-- Minimize to the Windows notification area (system tray).
+- System tray icon with restore and exit actions.
 
 Per-output volume and mute are applied inside SoundBridge. They do not change the Windows system volume for the device.
 
