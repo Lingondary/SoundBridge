@@ -222,7 +222,7 @@
                             Background="{DynamicResource AccentBrush}" Margin="0,0,10,0">
                         <Viewbox Margin="4">
                             <Canvas Width="24" Height="24">
-                                <Path Data="M 4,11 L 4,19 M 20,11 L 20,19 M 4,12 L 20,12 M 4,19 C 7,8 17,8 20,19"
+                                <Path Data="M 3,18 A 9,9 0 0 1 21,18 M 3,18 L 21,18"
                                       Stroke="White" StrokeThickness="2.1"
                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                       StrokeLineJoin="Round" Fill="Transparent"/>
