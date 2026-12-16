@@ -81,7 +81,7 @@ public partial class MainWindow : Window
     {
         if (allowClose) return;
 
-        if (isStartingCapture)
+        if (isStartingCapture || isStoppingCapture)
         {
             e.Cancel = true;
             closeAfterStart = true;
@@ -323,6 +323,12 @@ public partial class MainWindow : Window
             ToggleCaptureButton.Content = "Start streaming";
             ToggleCaptureButton.IsEnabled = true;
             isStoppingCapture = false;
+            if (closeAfterStart)
+            {
+                closeAfterStart = false;
+                allowClose = true;
+                Close();
+            }
         }
     }
 
