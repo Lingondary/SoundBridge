@@ -106,11 +106,11 @@
                                 <Setter TargetName="ButtonSurface" Property="Opacity" Value="0.75"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Foreground" Value="#000000"/>
-                                <Setter Property="Background" Value="#17171B"/>
-                                <Setter Property="BorderBrush" Value="#303036"/>
-                                <Setter TargetName="ButtonSurface" Property="Background" Value="#17171B"/>
-                                <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="#303036"/>
+                                <Setter Property="Foreground" Value="{DynamicResource DisabledButtonForegroundBrush}"/>
+                                <Setter Property="Background" Value="{DynamicResource DisabledButtonBackgroundBrush}"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource ButtonBorderBrush}"/>
+                                <Setter TargetName="ButtonSurface" Property="Background" Value="{DynamicResource DisabledButtonBackgroundBrush}"/>
+                                <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="{DynamicResource ButtonBorderBrush}"/>
                                 <Setter TargetName="ButtonSurface" Property="Opacity" Value="1"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
