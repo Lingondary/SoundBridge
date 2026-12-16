@@ -1,6 +1,6 @@
-# AudioStreamer
+# SoundBridge
 
-AudioStreamer is a Windows desktop application for routing audio from one source to multiple playback devices.
+SoundBridge is a Windows desktop application for routing audio from one source to multiple playback devices.
 
 ## Requirements
 - Windows 10 or later
@@ -8,7 +8,7 @@ AudioStreamer is a Windows desktop application for routing audio from one source
 - .NET 10 SDK
 
 ## Build
-Open `AudioStreamer.slnx` in Visual Studio and build the solution.
+Open `AudioStreamer.slnx` in Visual Studio and build the solution. The application executable is produced as `SoundBridge.exe`.
 
 ## Current implementation
 - WPF application shell.
