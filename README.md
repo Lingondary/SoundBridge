@@ -56,6 +56,7 @@ For this project, the publish output is intended to contain `SoundBridge.exe` as
 
 - The source is a Windows playback endpoint, captured using WASAPI loopback. This captures the audio rendered by that endpoint, not audio from one selected application.
 - All destinations must be active Windows playback endpoints. A destination may fail to start if its driver or audio format is incompatible; the application reports output failures separately.
+- Per-output volume and mute require PCM 8/16/24/32-bit or IEEE float 32-bit audio. Unsupported source formats are rejected at startup rather than silently bypassing volume and mute.
 - Low-latency playback is requested where supported. Actual latency depends on the endpoint, driver, and Windows audio engine.
 - SoundBridge currently has no installer, automatic updater, automatic startup option, or code-signing certificate.
 - User settings are not currently persisted between application launches.
