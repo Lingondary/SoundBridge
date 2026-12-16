@@ -9,8 +9,14 @@
     <AssemblyName>SoundBridge</AssemblyName>
     <Product>SoundBridge</Product>
     <Title>SoundBridge</Title>
+    <ApplicationIcon>$(IntermediateOutputPath)SoundBridge.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="NAudio.Wasapi" Version="3.3.0" />
   </ItemGroup>
+  <Target Name="GenerateSoundBridgeIcon" BeforeTargets="CoreCompile">
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -Command &quot;$iconBase64 = Get-Content -Raw '$(MSBuildProjectDirectory)\Assets\SoundBridge.ico.base64'; [IO.File]::WriteAllBytes('$(IntermediateOutputPath)SoundBridge.ico', [Convert]::FromBase64String($iconBase64))&quot;" />
+  </Target>
+
 </Project>
