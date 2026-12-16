@@ -1,6 +1,6 @@
 # SoundBridge
 
-SoundBridge is a Windows desktop application for routing system audio from one playback device to multiple playback devices simultaneously.
+SoundBridge is a Windows 10 and Windows 11 desktop application for routing system audio from one playback device to multiple playback devices simultaneously.
 
 It captures audio from a selected Windows playback endpoint using WASAPI loopback and distributes the audio to the selected output devices. SoundBridge works with system audio and does not capture individual applications.
 
