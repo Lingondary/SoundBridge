@@ -294,7 +294,7 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="Output Devices" FontSize="15" FontWeight="SemiBold"
                                VerticalAlignment="Center" />
-                    <Button x:Name="AddOutputRouteButton" Grid.Column="1" Content="+ Add device"
+                    <Button Style="{StaticResource DisabledAwareButtonStyle}" x:Name="AddOutputRouteButton" Grid.Column="1" Content="+ Add device"
                             Padding="12,5" Click="AddOutputRouteButton_Click" />
                 </Grid>
 
