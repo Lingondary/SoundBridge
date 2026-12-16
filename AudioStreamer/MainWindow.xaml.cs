@@ -48,7 +48,7 @@ public partial class MainWindow : Window
         Icon.Freeze();
 
         var menu = new System.Windows.Forms.ContextMenuStrip();
-        var openItem = new System.Windows.Forms.ToolStripMenuItem("Open Audio Routing");
+        var openItem = new System.Windows.Forms.ToolStripMenuItem("Open SoundBridge");
         openItem.Click += (_, _) => RestoreFromTray();
         var exitItem = new System.Windows.Forms.ToolStripMenuItem("Exit");
         exitItem.Click += (_, _) => Dispatcher.Invoke(Close);
@@ -59,7 +59,7 @@ public partial class MainWindow : Window
         trayIcon = new System.Windows.Forms.NotifyIcon
         {
             Icon = applicationIcon,
-            Text = "Audio Routing",
+            Text = "SoundBridge",
             ContextMenuStrip = menu,
             Visible = true
         };
@@ -247,7 +247,7 @@ public partial class MainWindow : Window
             CaptureStatusText.Text = "Audio stream could not be started.";
             MessageBox.Show(this,
                 $"WASAPI capture or one of the output devices could not be started. No stream was left running.\n\n{exception.Message}",
-                "Audio routing", MessageBoxButton.OK, MessageBoxImage.Error);
+                "SoundBridge", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally { ToggleCaptureButton.IsEnabled = true; }
     }
@@ -413,5 +413,5 @@ public partial class MainWindow : Window
     }
 
     private void ShowValidationMessage(string message) =>
-        MessageBox.Show(this, message, "Audio routing", MessageBoxButton.OK, MessageBoxImage.Information);
+        MessageBox.Show(this, message, "SoundBridge", MessageBoxButton.OK, MessageBoxImage.Information);
 }
