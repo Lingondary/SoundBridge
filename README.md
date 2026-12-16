@@ -41,7 +41,7 @@ The application assembly is named `SoundBridge.exe`.
 From the repository root, run:
 
 ```powershell
-dotnet publish .\AudioStreamer\AudioStreamer.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+dotnet publish .\AudioStreamer\AudioStreamer.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false
 ```
 
 The publish output is written to:
