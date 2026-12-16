@@ -361,5 +361,3 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
-# Generated application icon (created from Assets/SoundBridge.ico.base64 during build)
-/AudioStreamer/SoundBridge.ico
