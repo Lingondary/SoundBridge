@@ -64,28 +64,6 @@ The published builds have been built and functionally tested.
 
 The project targets `net10.0-windows`. The executable and product name are `SoundBridge`.
 
-## Publish release builds
-
-Run these commands from the `AudioStreamer` project directory (the directory containing `AudioStreamer.csproj`).
-
-**Compact framework-dependent build:**
-
-```powershell
-dotnet publish .\AudioStreamer.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false -o .\publish-framework-dependent
-```
-
-Output: `publish-framework-dependent\SoundBridge.exe`
-
-**Self-contained compressed build:**
-
-```powershell
-dotnet publish .\AudioStreamer.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false -o .\publish-compressed
-```
-
-Output: `publish-compressed\SoundBridge.exe`
-
-Native components may be extracted to a temporary directory when the application runs; this is normal for single-file .NET deployment.
-
 ## Scope and limitations
 
 - The source is a Windows playback endpoint captured with WASAPI loopback. SoundBridge captures the audio rendered by that endpoint, not audio from one selected application.
