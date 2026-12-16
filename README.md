@@ -13,8 +13,6 @@ It captures audio from a selected Windows playback endpoint using WASAPI loopbac
 - Display the status of each output, including its audio queue and playback latency.
 - Continue playback through working outputs if another output encounters an error.
 - Refresh the available device list while preserving valid output selections.
-- Switch between dark and light themes.
-- Minimize the application to the system tray.
 
 Volume and mute controls are applied independently by SoundBridge to each output stream. They do not change the Windows system volume.
 
