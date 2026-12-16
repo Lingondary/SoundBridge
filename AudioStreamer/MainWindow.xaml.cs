@@ -106,14 +106,14 @@ public partial class MainWindow : Window
             roundedRectangle.CloseFigure();
             graphics.FillPath(background, roundedRectangle);
 
-            using var bridgePen = new System.Drawing.Pen(System.Drawing.Color.White, 2.8f)
+            using var bridgePen = new System.Drawing.Pen(System.Drawing.Color.White, 2.4f)
             {
                 StartCap = LineCap.Round,
                 EndCap = LineCap.Round,
                 LineJoin = LineJoin.Round
             };
-            graphics.DrawArc(bridgePen, 4, 12, 24, 24, 180, 180);
-            graphics.DrawLine(bridgePen, 4, 24, 28, 24);
+            graphics.DrawArc(bridgePen, 7, 7, 18, 18, 180, 180);
+            graphics.DrawLine(bridgePen, 7, 16, 25, 16);
         }
 
         var handle = bitmap.GetHicon();
