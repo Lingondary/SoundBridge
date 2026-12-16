@@ -369,6 +369,7 @@
                     <Button x:Name="LightThemeButton" Style="{StaticResource ThemeCircleButtonStyle}" Content="☀" ToolTip="Light theme" Click="LightThemeButton_Click" Margin="0,0,8,0"/>
                     <Button x:Name="DarkThemeButton" Style="{StaticResource ThemeCircleButtonStyle}" Content="☾" ToolTip="Dark theme" Click="DarkThemeButton_Click"/>
                 </StackPanel>
+                <TextBlock Grid.Column="1" Text="v1.0" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 <StackPanel Grid.Column="2" Orientation="Horizontal">
                     <Button x:Name="ToggleCaptureButton" Content="Start streaming" Click="ToggleCaptureButton_Click" MinWidth="132" Margin="0,0,8,0"/>
                     <Button Style="{StaticResource DisabledAwareButtonStyle}" x:Name="RefreshDevicesButton" Content="Refresh" Click="RefreshDevicesButton_Click" MinWidth="84"/>
