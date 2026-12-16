@@ -106,17 +106,16 @@ public partial class MainWindow : Window
             roundedRectangle.CloseFigure();
             graphics.FillPath(background, roundedRectangle);
 
-            using var lightning = new System.Drawing.SolidBrush(System.Drawing.Color.White);
-            graphics.FillPolygon(lightning,
-            [
-                new System.Drawing.Point(17, 4),
-                new System.Drawing.Point(9, 17),
-                new System.Drawing.Point(14, 17),
-                new System.Drawing.Point(12, 28),
-                new System.Drawing.Point(24, 13),
-                new System.Drawing.Point(18, 13),
-                new System.Drawing.Point(21, 4)
-            ]);
+            using var bridgePen = new System.Drawing.Pen(System.Drawing.Color.White, 2.4f)
+            {
+                StartCap = LineCap.Round,
+                EndCap = LineCap.Round,
+                LineJoin = LineJoin.Round
+            };
+            graphics.DrawLine(bridgePen, 6, 12, 6, 23);
+            graphics.DrawLine(bridgePen, 26, 12, 26, 23);
+            graphics.DrawLine(bridgePen, 6, 13, 26, 13);
+            graphics.DrawBezier(bridgePen, 6, 23, 10, 8, 22, 8, 26, 23);
         }
 
         var handle = bitmap.GetHicon();
