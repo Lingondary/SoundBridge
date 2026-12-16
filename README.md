@@ -50,7 +50,7 @@ The publish output is written to:
 AudioStreamer\bin\Release\net10.0-windows\win-x64\publish\
 ```
 
-Distribute `SoundBridge.exe` from that folder. Keep the other publish files if any are present; a single-file publish is intended to bundle the application and runtime, but the output folder should be checked after publishing rather than assuming it contains only one file.
+For this project, the publish output should contain `SoundBridge.exe` as the distributable application. Check the folder after publishing; if any additional runtime or content files appear, do not delete them until their purpose is confirmed.
 
 ## Scope and limitations
 
